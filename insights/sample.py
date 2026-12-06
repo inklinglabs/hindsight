@@ -66,6 +66,12 @@ def main():
     for month in sorted(by_month):
         chosen += sorted(by_month[month], key=lambda s: -s["_active"])[:per_month]
     chosen = {s["session_id"]: s for s in chosen[:args.max_sessions]}
+    # Keep every session an existing card cites, so its sources stay checkable.
+    review_file, cards_file = ROOT / "review.json", ROOT / "cards.json"
+    if review_file.exists() and cards_file.exists():
+        live = {c["id"] for c in json.loads(cards_file.read_text())["cards"] if c.get("status") != "dropped"}
+        cited = {sid for cid, r in json.loads(review_file.read_text()).items() if cid in live for sid in r["session_ids"]}
+        chosen.update({s["session_id"]: s for s in pool if s["session_id"] in cited})
 
     machine = (cfg["machines"].get(hostname()) or {}).get("name")
     texts = defaultdict(list)
@@ -79,7 +85,7 @@ def main():
             continue
         local = [s["session_id"] for s in group if s["machine"] == machine]
         calls = [({"config": cfg}, local)] if adapter.KIND == "local" else [
-            ({"config": cfg, "path": INPUT / acct / source}, [s["session_id"] for s in group if s["account"] == acct])
+            ({"config": cfg, "path": INPUT / acct / adapter.INPUT_NAMES[0]}, [s["session_id"] for s in group if s["account"] == acct])
             for acct in {s["account"] for s in group}]
         for ctx, ids in calls:
             for item in adapter.excerpts(ctx, ids):

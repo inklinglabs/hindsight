@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Gemini adapter. Reads the agy (Antigravity) CLI's local history.
+"""Gemini CLI adapter. Reads the agy (Antigravity) CLI's local history.
 
 Source: ~/.gemini/antigravity-cli/. Structure verified on 2026-12-05:
 
@@ -18,8 +18,10 @@ Source: ~/.gemini/antigravity-cli/. Structure verified on 2026-12-05:
 - A model name appears on only a few steps, so "models" is declared
   unsupported rather than filled in from partial data.
 
-Gemini app (gemini.google.com) history is not stored locally. That needs a
-Google Takeout export and its own verification before it is parsed.
+Most agy conversations are one-shot calls made by another tool, not typed
+by the person. Add gemini_cli to skip_sources in config.yaml to leave this
+source out. Gemini app (gemini.google.com) history is not stored locally;
+that needs a Google Takeout export.
 """
 import json
 import sqlite3
@@ -29,7 +31,7 @@ from urllib.parse import unquote, urlparse
 
 from ..common import first_message_hash, normalize_project
 
-SOURCE = "gemini"
+SOURCE = "gemini_cli"
 KIND = "local"
 FIELDS = {"message_timestamps": True, "tools": True, "models": False, "tokens": True,
           "project": True, "pull_requests": False}

@@ -21,7 +21,7 @@ PALETTES = {
     "ledger": ["#ff5a36", "#2f6bff", "#ffc21a", "#19b37a", "#ff7ab8", "#8f7bff"],
     "signal": ["#c8ff2e", "#ff4fa3", "#39d0ff", "#ffb020", "#9d8cff", "#3dffb0"],
 }
-SOURCE_NAMES = {"claude_code": "Claude Code", "claude_chat": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini"}
+SOURCE_NAMES = {"claude_code": "Claude Code", "claude_chat": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "gemini_cli": "Gemini CLI"}
 
 
 def esc(value):

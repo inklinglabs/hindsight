@@ -40,6 +40,7 @@ def load_config(path=None):
     cfg.setdefault("allowlist_projects", [])
     cfg.setdefault("project_aliases", {})
     cfg.setdefault("exclude_projects", [])
+    cfg.setdefault("skip_sources", [])
     return cfg
 
 

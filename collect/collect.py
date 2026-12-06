@@ -49,22 +49,22 @@ def main():
     if account not in cfg["accounts"]:
         raise SystemExit(f'Account "{account}" is not listed under accounts: in config.yaml.')
 
+    skip = set(cfg["skip_sources"])
     for adapter in ADAPTERS.values():
-        if adapter.KIND == "local":
+        if adapter.KIND == "local" and adapter.SOURCE not in skip:
             write(f"{account}-{machine}", adapter, {"account": account, "machine": machine, "config": cfg})
 
     # Exports dropped in input/<account>/<source>/
+    by_folder = {name: a for a in ADAPTERS.values() if a.KIND == "export" for name in a.INPUT_NAMES}
     if INPUT.exists():
         for folder in sorted(p for p in INPUT.glob("*/*") if p.is_dir()):
-            acct, source = folder.parent.name, folder.name
-            adapter = ADAPTERS.get(source)
-            if adapter is None or adapter.KIND != "export":
-                print(f"skipped input/{acct}/{source}: no export adapter for this source yet")
-                continue
-            if acct not in cfg["accounts"]:
-                print(f"skipped input/{acct}/{source}: account not in config.yaml")
-                continue
-            write(f"{acct}-export", adapter, {"account": acct, "machine": "export", "path": folder, "config": cfg})
+            acct, adapter = folder.parent.name, by_folder.get(folder.name)
+            if adapter is None:
+                print(f"skipped input/{acct}/{folder.name}: no export adapter for this source yet")
+            elif acct not in cfg["accounts"]:
+                print(f"skipped input/{acct}/{folder.name}: account not in config.yaml")
+            elif adapter.SOURCE not in skip:
+                write(f"{acct}-export", adapter, {"account": acct, "machine": "export", "path": folder, "config": cfg})
 
 
 if __name__ == "__main__":

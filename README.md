@@ -45,10 +45,10 @@ Counting rules are in `METHODOLOGY.md`.
 | Source | Where it comes from | Status |
 |---|---|---|
 | Claude Code | Local transcripts in `~/.claude/projects` | Working |
-| Gemini (agy CLI) | Local history in `~/.gemini/antigravity-cli` | Working |
-| Claude chat | Account export in `input/<account>/claude_chat/` | Not built yet |
+| Claude chat | Account export zips in `input/<account>/claude_chat/` (leave them zipped) | Working |
+| Gemini CLI (agy) | Local history in `~/.gemini/antigravity-cli` | Working; skip with `skip_sources` |
 | ChatGPT | Account export in `input/<account>/chatgpt/` | Not built yet |
-| Gemini app | Google Takeout | Not built yet |
+| Gemini app | Google Takeout, "My Activity" filtered to Gemini Apps | Not built yet |
 
 Claude Code deletes CLI transcripts after 30 days by default. To keep
 them, add `"cleanupPeriodDays": 3650` to `~/.claude/settings.json` on

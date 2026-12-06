@@ -92,6 +92,9 @@ def eligible(cfg, private):
     shared = {name for name, a in cfg["accounts"].items() if (a or {}).get("share") is True}
 
     meta, records = load_records()
+    skip = set(cfg["skip_sources"])
+    meta = [m for m in meta if m["source"] not in skip]
+    records = [r for r in records if r["source"] not in skip]
     excluded = Counter()
     if not private:
         before = len(records)
@@ -137,11 +140,11 @@ def build(cfg, private):
         month[mo] += 1
         weekday_active[wd] += act
         month_active[mo] += act
-        name = s["project"] or "(no project)"
-        if not private and name not in allow:
-            name = "Other projects"
-        projects[name] += act
-        project_sessions[name] += 1
+        # Sessions with no project (sources that cannot supply one) stay out of the project ranking.
+        if s["project"]:
+            name = s["project"] if private or s["project"] in allow else "Other projects"
+            projects[name] += act
+            project_sessions[name] += 1
         for tool, n in (s["tools"] or {}).items():
             tools[tool_label(tool)] += n
         for model, n in (s["models"] or {}).items():
