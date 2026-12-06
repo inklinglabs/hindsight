@@ -19,7 +19,8 @@ SENSITIVE = re.compile(
     r"church|faith|pray\w*|sermon|bible|god|pastor|ministry|hymn\w*|psalm\w*|psalter|worship|"
     # HR, personnel, job search, legal
     r"hr|performance review|pip|layoff\w*|fired|terminat\w*|disciplin\w*|resign\w*|compensation|"
-    r"interview(s|ed|ing)?|resume|job (search|tracker|offer)|recruit\w*|outside[ -]activit\w*|legal|lawyer|attorney)\b",
+    r"hir(e|ed|es|ing)|new hire|onboarding|headcount|reorg\w*|direct reports?|job description|org chart|"
+    r"underperform\w*|escalat\w*|apolog\w*|churn\w*|interview(s|ed|ing)?|resume|job (search|tracker|offer)|recruit\w*|outside[ -]activit\w*|legal|lawyer|attorney)\b",
     re.IGNORECASE,
 )
 # Credentials pasted into a chat never go to the model.

@@ -13,6 +13,9 @@ theme: both
 accounts:
   personal:
     share: false
+    # Let chats that have no project (Claude chat, ChatGPT) feed card text.
+    # One sensitive title or message drops that whole conversation.
+    insights_include_unprojected: false
   work:
     share: false
 

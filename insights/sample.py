@@ -7,7 +7,8 @@ leaves this machine for the model: a sample of your own typed messages and
 session titles, from sessions that pass every rule below.
 
 - Share mode (default): only accounts marked share: true, and within them
-  only projects on allowlist_projects.
+  only projects on allowlist_projects. Chats with no project are left out
+  unless the account sets insights_include_unprojected: true.
 - --private: every account and project.
 - Always: projects in exclude_projects are dropped, any project,
   title or message that touches health, family, finances, faith or HR is
@@ -50,7 +51,8 @@ def main():
     pool = []
     for s in sessions:
         name = s["project"]
-        if not args.private and name not in allow:
+        unprojected_ok = name is None and (cfg["accounts"].get(s["account"]) or {}).get("insights_include_unprojected") is True
+        if not args.private and name not in allow and not unprojected_ok:
             skipped["project not on allowlist"] += 1
         elif name in deny or is_sensitive((name or "").replace("-", " ").replace("_", " ")):
             skipped["excluded or sensitive project"] += 1
@@ -75,7 +77,7 @@ def main():
 
     machine = (cfg["machines"].get(hostname()) or {}).get("name")
     texts = defaultdict(list)
-    titles = {}
+    titles, raw_titles, flagged = {}, set(), set()
     by_source = defaultdict(list)
     for s in chosen.values():
         by_source[s["source"]].append(s)
@@ -89,18 +91,30 @@ def main():
             for acct in {s["account"] for s in group}]
         for ctx, ids in calls:
             for item in adapter.excerpts(ctx, ids):
-                if item.get("title") and not is_sensitive(item["title"]):
-                    titles[item["session_id"]] = item["title"]
+                if item.get("title"):
+                    raw_titles.add(item["session_id"])
+                    if not is_sensitive(item["title"]):
+                        titles[item["session_id"]] = item["title"]
                 if has_secret(item["text"]):
                     skipped["message containing a credential"] += 1
                     continue
                 if is_sensitive(item["text"]):
+                    flagged.add(item["session_id"])
                     skipped["sensitive message"] += 1
                     continue
                 texts[item["session_id"]].append({"ts": item["ts"], "text": " ".join(item["text"].split())[:MAX_CHARS]})
 
+    # A chat with no project has no allowlist behind it, so one sensitive
+    # title or message drops the whole conversation, not just that message.
+    tainted = set()
+    for sid, s in chosen.items():
+        if s["project"] is None and (sid in flagged or (sid in raw_titles and sid not in titles)):
+            tainted.add(sid)
     out_sessions = []
     for sid, s in chosen.items():
+        if sid in tainted:
+            skipped["project-less chat touching a sensitive topic"] += 1
+            continue
         if not texts[sid]:
             skipped["no readable messages on this machine"] += 1
             continue
