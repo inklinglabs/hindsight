@@ -76,3 +76,5 @@ h1{font-weight:900;line-height:1;letter-spacing:-.035em;margin-top:30px;text-wra
 .log{justify-content:flex-start;gap:34px;margin-top:30px}
 .log h2{font-size:46px}.log p{font-size:27px}
 .legend{font-size:18px;gap:22px}
+.heat{grid-template-rows:repeat(7,14.5px);gap:4px}
+.heat i{width:14.5px;height:14.5px}
