@@ -38,18 +38,21 @@ the user asks for the private version, and then add it to every command.
 3. Write `cards.json` and `review.json` in the formats below.
 4. `.venv/bin/python -m insights.review` and fix anything marked BLOCKED.
 
-Cards to write, each with `id`, `section`, `label`, `headline`, `body`,
-and `"status": "pending"`:
+The recap is framed as release notes for the person's year, so the
+renderer supplies each card's heading (shown below). Write only `id`,
+`headline`, `body` and `"status": "pending"`. For the three biggest moves
+also set `"section": "Biggest moves: <Month>"`. Do not write lead-in
+lines of your own, and never borrow phrasing from another product's recap.
 
 | id | What it is |
 |---|---|
-| `catchphrase` | The user's own words, verbatim, in double quotes |
-| `promotion` | An unofficial promotion title |
-| `weirdly_good_at` | A specific, slightly odd strength |
-| `signature_move` | A habit that shows up again and again |
-| `smallest_hill` | A small thing they feel strongly about |
-| `biggest_move_1` to `_3` | Up to three things built or shipped, by month |
-| `summary` | One line on what got built or shipped this year |
+| `catchphrase` | "Most-run command": the user's own words, verbatim, in double quotes |
+| `promotion` | "Role renamed": an unofficial job title |
+| `weirdly_good_at` | "Undocumented feature": a specific, slightly odd strength |
+| `signature_move` | "Default behavior": a habit that shows up again and again |
+| `smallest_hill` | "Won't fix": a small thing they feel strongly about |
+| `biggest_move_1` to `_3` | "Changelog": up to three things built or shipped, by month, shown on one card |
+| `summary` | "Release notes": one line on what got built or shipped this year |
 
 `cards.json`: `{"mode": "<same as insights_input.json>", "cards": [...]}`.
 `review.json`: `{"<card id>": {"session_ids": ["<full ids from insights_input.json>"]}}`.

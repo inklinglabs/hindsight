@@ -1,22 +1,78 @@
 *{box-sizing:border-box;margin:0}
 body{margin:0}
-.card{width:1080px;height:1080px;position:relative;overflow:hidden;display:flex;flex-direction:column;
- font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;page-break-after:always}
-.top{display:flex;justify-content:space-between;font-family:Menlo,monospace;font-size:24px;line-height:1;
- letter-spacing:.08em;text-transform:uppercase}
-.rows{margin-top:auto}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
-.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row b{white-space:nowrap}
-.foot{font:500 21px/1.35 Menlo,monospace;margin-top:24px}
-.wm{position:absolute;top:150px;right:-78px;transform:rotate(45deg);width:340px;text-align:center;
- font:700 26px/1 Menlo,monospace;letter-spacing:.2em;padding:14px 0;text-transform:uppercase}
+.card{width:1080px;height:1080px;position:relative;overflow:hidden;display:flex;flex-direction:column;padding:76px 80px 72px;
+ background:var(--bg);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;page-break-after:always}
+.mono,.top,.kick,.tag,.axis,.legend,.cells b,.rowname,.chip{font-family:Menlo,"SF Mono",monospace}
+.top{display:flex;justify-content:space-between;font-size:22px;letter-spacing:.06em;color:var(--mute)}
+.kick{font-size:30px;margin-top:56px;letter-spacing:.01em}
+.kick i{font-style:normal;color:var(--a)}
+.big{font-weight:900;line-height:.84;letter-spacing:-.055em;margin-top:26px;white-space:nowrap}
+.unit{font-weight:700;font-size:44px;line-height:1.1;margin-top:14px}
+h1{font-weight:900;line-height:1;letter-spacing:-.035em;margin-top:30px;text-wrap:balance;font-size:var(--fit)}
+.body{font-size:36px;line-height:1.36;margin-top:32px;max-width:860px}
+.grow{flex:1}
+/* small stat cells */
+.cells{display:flex;gap:28px;margin-top:34px}
+.cells div{flex:1;border-top:3px solid var(--ink);padding-top:14px}
+.cells b{display:block;font-weight:400;font-size:20px;color:var(--mute);text-transform:lowercase}
+.cells span{display:block;font-weight:800;font-size:34px;margin-top:6px}
+/* column chart */
+.cols{display:flex;align-items:flex-end;gap:2px;height:230px;margin-top:auto;border-bottom:2px solid var(--line)}
+.cols div{flex:1;background:var(--mid);border-radius:4px 4px 0 0;min-height:3px}
+.cols div.hi{background:var(--a)}
+.axis{display:flex;font-size:19px;color:var(--mute);margin-top:10px}
+.axis span{flex:1;text-align:center}
+/* horizontal bars */
+.hbars{margin-top:auto;display:flex;flex-direction:column;gap:22px}
+.hbar .rowname{display:flex;justify-content:space-between;font-size:25px;margin-bottom:8px}
+.hbar .rowname b{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:800;font-size:27px}
+.hbar .track{height:26px}
+.hbar .fill{height:100%;background:var(--mid);border-radius:0 4px 4px 0;min-width:4px}
+.hbar.hi .fill{background:var(--a)}
+/* calendar heatmap */
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,15px);gap:4px;margin-top:auto}
+.heat i{width:15px;height:15px;border-radius:3px;background:var(--faint)}
+.heat i.on{background:var(--mid)}
+.heat i.run{background:var(--a)}
+.heat i.off{background:transparent}
+.legend{display:flex;gap:28px;font-size:20px;color:var(--mute);margin-top:18px;align-items:center}
+.legend i{display:inline-block;width:15px;height:15px;border-radius:3px;margin-right:9px;vertical-align:-1px}
+/* stacked share bars */
+.stack{margin-top:36px}
+.stack .cap{font-family:Menlo,monospace;font-size:22px;color:var(--mute);margin-bottom:10px}
+.stack .bar{display:flex;gap:2px;height:84px}
+.stack .bar div{display:flex;align-items:center;padding-left:14px;font-weight:800;font-size:28px;color:#fff;overflow:hidden;min-width:3px}
+.stack .bar div:first-child{border-radius:4px 0 0 4px}.stack .bar div:last-child{border-radius:0 4px 4px 0}
+/* terminal line, diff line, chip */
+.prompt{font-family:Menlo,monospace;font-weight:700;font-size:var(--fit);line-height:1.12;margin-top:44px;letter-spacing:-.02em}
+.prompt i{font-style:normal;color:var(--a);margin-right:.35em}
+.prompt u{text-decoration:none;display:inline-block;width:.55em;height:.95em;background:var(--a);vertical-align:-.12em;margin-left:.15em}
+.chip{display:inline-block;align-self:flex-start;font-size:22px;border:2px solid var(--a);border-radius:999px;padding:8px 18px;margin-top:34px}
+/* changelog */
+.log{margin-top:34px;display:flex;flex-direction:column;gap:30px}
+.log .tag{font-size:22px;color:var(--mute)}
+.log .tag i{font-style:normal;color:var(--a)}
+.log h2{font-weight:900;font-size:42px;line-height:1.05;letter-spacing:-.03em;margin-top:8px;text-wrap:balance}
+.log p{font-size:26px;line-height:1.34;margin-top:10px;color:var(--soft)}
+/* key/value rows */
+.kv{margin-top:auto}
+.kv div{border-top:2px solid var(--line);padding:18px 0}
+.kv b{display:block;font-family:Menlo,monospace;font-weight:400;font-size:20px;color:var(--mute);text-transform:lowercase}
+.kv span{display:block;font-weight:800;font-size:32px;line-height:1.15;margin-top:6px}
+.fine{font-size:24px;line-height:1.4;color:var(--soft);margin-top:26px}
+.wm{position:absolute;top:118px;right:-118px;transform:rotate(45deg);width:420px;text-align:center;
+ font:700 21px/1 Menlo,monospace;letter-spacing:.14em;padding:14px 0;text-transform:uppercase}
 .private .top{padding-right:190px}
-.body{font-size:36px;line-height:1.34;margin-top:36px;max-width:880px}
-h1{text-wrap:balance}
-.stack .row{display:block}
-.stack .row span{display:block;white-space:normal}
-.stack .row b{display:block;white-space:normal;margin-top:6px;line-height:1.15}
-.wm{width:420px;right:-118px;top:118px;font-size:21px;letter-spacing:.14em}
-.private h1{max-width:800px}
-.body{font-size:38px;margin-bottom:28px}
+.private h1,.private .prompt{max-width:800px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:60px}
+.mid h1,.mid .prompt{margin-top:0}
+.body{font-size:42px}
+.hbar.other .fill{background:var(--faint)}
+.hbar.other .rowname{color:var(--mute)}
+.legend{white-space:nowrap;font-size:19px;gap:24px}
+.log{flex:1;justify-content:center;gap:44px;margin-top:10px;padding-bottom:30px}
+.log h2{font-size:52px}.log p{font-size:30px}.log .tag{font-size:24px}
+.fine{font-size:29px}
+.log{justify-content:flex-start;gap:34px;margin-top:30px}
+.log h2{font-size:46px}.log p{font-size:27px}
+.legend{font-size:18px;gap:22px}

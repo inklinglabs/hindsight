@@ -133,7 +133,7 @@ def build(cfg, private):
     by_source = defaultdict(lambda: {"sessions": 0, "active_seconds": 0.0, "accounts": set(), "machines": set(),
                                      "first": None, "last": None})
     days, user_total, late, total_active = set(), 0, 0, 0.0
-    prs, pr_projects = set(), set()
+    prs, pr_projects, by_hour = set(), set(), [0] * 24
     for s in sessions:
         act = active_seconds(s["_all"])
         total_active += act
@@ -160,6 +160,7 @@ def build(cfg, private):
             days.add(d.date())
             user_total += 1
             late += is_late(d)
+            by_hour[d.hour] += 1
         src = by_source[s["source"]]
         src["sessions"] += 1
         src["active_seconds"] += act
@@ -211,6 +212,8 @@ def build(cfg, private):
         "models": dict(models.most_common()),
         "tokens": dict(tokens) or None,
         "shipped": {"pull_requests": len(prs), "repositories": len(pr_projects)},
+        "by_hour": by_hour,
+        "active_dates": sorted(d.isoformat() for d in days),
         "late_night": {"user_messages": late, "all_user_messages": user_total,
                        "share": round(late / user_total, 4) if user_total else None},
         "excluded": dict(excluded),

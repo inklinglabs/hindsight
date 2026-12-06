@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 
-"""Stage 3: turn stats.json into 1080x1080 PNG cards and a combined PDF.
+"""Stage 3: turn stats.json and approved cards into 1080x1080 PNG cards and a PDF.
 
-Every number on a card comes from a named field in stats.json; the fields
-each card used are written to cards-manifest.json next to the images. A
-card is skipped when the sources behind it cannot supply its fields.
-Private-mode stats always render with a "private" watermark.
+The recap is framed as release notes for the person's year. Numbers cards
+are charts drawn from stats.json; the fields each card used are written to
+cards-manifest.json next to the images. A card is skipped when no source
+supplies its fields. Coverage (accounts, tools, real date ranges) is stated
+once, on the closing "fine print" card. Private-mode output is always
+watermarked.
 """
 import argparse
 import html
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -21,7 +23,13 @@ PALETTES = {
     "ledger": ["#ff5a36", "#2f6bff", "#ffc21a", "#19b37a", "#ff7ab8", "#8f7bff"],
     "signal": ["#c8ff2e", "#ff4fa3", "#39d0ff", "#ffb020", "#9d8cff", "#3dffb0"],
 }
-SOURCE_NAMES = {"claude_code": "Claude Code", "claude_chat": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini", "gemini_cli": "Gemini CLI"}
+SOURCE_NAMES = {"claude_code": "Claude Code", "claude_chat": "Claude", "chatgpt": "ChatGPT",
+                "gemini": "Gemini", "gemini_cli": "Gemini CLI"}
+# Release-notes framing for each qualitative card id.
+KICKERS = {
+    "catchphrase": "most-run command", "promotion": "role renamed", "weirdly_good_at": "undocumented feature",
+    "signature_move": "default behavior", "smallest_hill": "won't fix",
+}
 
 
 def esc(value):
@@ -42,155 +50,259 @@ def plural(n, word):
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
 
 
-def coverage_line(stats, field=None):
-    """What a card covers. With a field, only the sources that supply it are named."""
-    cov = stats["coverage"]
-    parts = []
-    for name, src in cov["sources"].items():
-        if field and not src["fields"].get(field):
-            continue
-        parts.append(f"{SOURCE_NAMES.get(name, name)}, {nice_date(src['first_session'])} to "
-                     f"{nice_date(src['last_activity'], year=True)}")
-    scope = f"Across {plural(cov['accounts'], 'account')} and {plural(cov['tools'], 'tool')}."
-    if cov["shared_accounts_only"]:
-        scope += " Shared accounts only."
-    return scope + " " + "; ".join(parts) + "."
-
-
 def supports(stats, field):
     """True when at least one source in the recap supplies this field."""
     return any(s["fields"].get(field) for s in stats["coverage"]["sources"].values())
 
 
-def build_cards(stats):
-    """Return card specs. Each lists the stats.json fields its numbers came from."""
-    t, cards = stats["totals"], []
-    if not t["sessions"]:
-        return cards
-    month = date.fromisoformat(stats["busiest_month"] + "-01").strftime("%B")
-    cards.append({
-        "id": "numbers", "section": "The numbers", "label": "This year you showed up for",
-        "big": f"{t['sessions']:,}", "unit": "sessions" if t["sessions"] != 1 else "session",
-        "rows": [("Active time", hours(t["active_seconds"])), ("Busiest day", stats["busiest_weekday"]),
-                 ("Busiest month", month)],
-        "fields": ["totals.sessions", "totals.active_seconds", "busiest_weekday", "busiest_month"],
-    })
-    streak = stats["longest_streak"]
-    if streak["days"]:
-        cards.append({
-            "id": "streak", "section": "Longest streak", "label": "You kept coming back for",
-            "big": str(streak["days"]), "unit": "days in a row" if streak["days"] != 1 else "day",
-            "rows": [("From", nice_date(streak["start"])), ("Through", nice_date(streak["end"])),
-                     ("Days active, all told", str(t["active_days"]))],
-            "fields": ["longest_streak.days", "longest_streak.start", "longest_streak.end", "totals.active_days"],
-        })
-    if supports(stats, "project") and stats["top_projects"]:
-        named = [p for p in stats["top_projects"] if p["project"] != "Other projects"]
-        other = [p for p in stats["top_projects"] if p["project"] == "Other projects"]
-        top = named[:4] + other if other else named[:5]
-        cards.append({
-            "id": "projects", "needs": "project", "section": "Top projects", "label": "Where the time went",
-            "title": top[0]["project"],
-            "rows": [(p["project"], hours(p["active_seconds"])) for p in top],
-            "fields": ["top_projects[].project", "top_projects[].active_seconds"],
-        })
-    if supports(stats, "tools") and stats["top_tools"]:
-        top = stats["top_tools"][:5]
-        cards.append({
-            "id": "tools", "needs": "tools", "section": "Most-used tools", "label": "The tool you reached for most",
-            "title": top[0]["tool"],
-            "rows": [(x["tool"], f"{x['calls']:,} calls") for x in top],
-            "fields": ["top_tools[0:5].tool", "top_tools[0:5].calls"],
-        })
-    sources = stats["coverage"]["sources"]
-    if len(sources) > 1:
-        ranked = sorted(sources.items(), key=lambda kv: -kv[1]["sessions"])
-        pct = lambda x: f"{round((x or 0) * 100)}%"
-        cards.append({
-            "id": "ai-mix", "section": "Your AI mix", "label": "The one you reached for most",
-            "title": SOURCE_NAMES.get(ranked[0][0], ranked[0][0]),
-            "rows": [(SOURCE_NAMES.get(name, name),
-                      f'{pct(v["share_of_sessions"])} of sessions, {pct(v["share_of_active_time"])} of time')
-                     for name, v in ranked],
-            "fields": ["coverage.sources[].share_of_sessions", "coverage.sources[].share_of_active_time"],
-        })
-    late = stats["late_night"]
-    if supports(stats, "message_timestamps") and late["share"] is not None:
-        cards.append({
-            "id": "late-night", "section": "Late night", "label": "After hours",
-            "big": f"{round(late['share'] * 100)}%", "unit": "of your messages were sent between 10 pm and 5 am",
-            "rows": [("Late-night messages", f"{late['user_messages']:,}"),
-                     ("All messages", f"{late['all_user_messages']:,}")],
-            "fields": ["late_night.share", "late_night.user_messages", "late_night.all_user_messages"],
-        })
-    return cards
-
-
-def qualitative_cards(stats, cards_file, draft):
-    """Approved cards from cards.json (pending ones too when drafting), with the summary card last."""
-    if not cards_file.exists():
-        return []
-    data = json.loads(cards_file.read_text())
-    if data.get("mode") != stats["mode"]:
-        print(f'cards.json is {data.get("mode")} mode but stats.json is {stats["mode"]} mode: skipping card text.')
-        return []
-    keep = ("approved", "pending") if draft else ("approved",)
-    chosen = {c["id"]: c for c in data["cards"] if c.get("status") in keep}
-    out = []
-    for cid, c in chosen.items():
-        if cid == "summary":
-            continue
-        out.append({"id": cid.replace("_", "-"), "section": c["section"], "label": c["label"],
-                    "title": c["headline"], "body": c.get("body"), "fields": [], "cover": False,
-                    "pending": c["status"] == "pending"})
-    if "summary" in chosen:
-        c, rows, fields = chosen["summary"], [], []
-        shipped = stats.get("shipped") or {}
-        if supports(stats, "pull_requests") and shipped.get("pull_requests"):
-            rows.append(("Shipped", f'{plural(shipped["pull_requests"], "pull request")} across '
-                                    f'{plural(shipped["repositories"], "repo")}'))
-            fields += ["shipped.pull_requests", "shipped.repositories"]
-        if "promotion" in chosen:
-            rows.append(("Unofficial title", chosen["promotion"]["headline"]))
-        if "catchphrase" in chosen:
-            rows.append(("Catchphrase", chosen["catchphrase"]["headline"]))
-        out.append({"id": "summary", "section": c["section"], "label": c["label"], "title": c["headline"],
-                    "body": c.get("body"), "rows": rows, "stack": True, "fields": fields,
-                    "pending": c["status"] == "pending"})
-    return out
+def fit(text, width=920, ratio=0.6, cap=10_000):
+    """Largest font size (px) at which text fits the card width on one line."""
+    return min(cap, int(width / (max(len(text), 1) * ratio)))
 
 
 def headline_size(text):
     n = len(text)
-    return 104 if n <= 24 else 84 if n <= 45 else 66 if n <= 70 else 54
+    return 116 if n <= 24 else 96 if n <= 45 else 78 if n <= 70 else 62
 
 
-def fit(text, width=912, ratio=0.6):
-    """Largest font size (px) at which text fits the card width on one line."""
-    return int(width / (max(len(text), 1) * ratio))
+def kick(text):
+    return f'<div class="kick"><i>##</i> {esc(text)}</div>'
+
+
+def cells(pairs):
+    return '<div class="cells">' + "".join(f"<div><b>{esc(k)}</b><span>{esc(v)}</span></div>" for k, v in pairs) + "</div>"
+
+
+def hbars(rows):
+    """rows: [(name, value, label)]; the first row is highlighted."""
+    top = max(v for _, v, _ in rows) or 1
+    out = ['<div class="hbars">']
+    for i, (name, value, label) in enumerate(rows):
+        kind = " other" if name == "Other projects" else " hi" if i == 0 else ""
+        out.append(f'<div class="hbar{kind}"><div class="rowname"><span>{esc(name)}</span>'
+                   f'<b>{esc(label)}</b></div><div class="track"><div class="fill" style="width:{value / top * 100:.1f}%"></div></div></div>')
+    return "".join(out) + "</div>"
+
+
+# ---- numbers cards -------------------------------------------------------
+
+def card_numbers(stats):
+    t, cov = stats["totals"], stats["coverage"]
+    start, end = date.fromisoformat(stats["window"]["start"]), date.fromisoformat(stats["window"]["end"])
+    months, d = [], start.replace(day=1)
+    while d <= end:
+        months.append(d)
+        d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+    counts = [stats["by_month"].get(m.strftime("%Y-%m"), {}).get("sessions", 0) for m in months]
+    top = max(counts) or 1
+    bars = "".join(f'<div class="{"hi" if m.strftime("%Y-%m") == stats["busiest_month"] else ""}" '
+                   f'style="height:{c / top * 100:.1f}%"></div>' for m, c in zip(months, counts))
+    axis = "".join(f"<span>{m.strftime('%b')}</span>" for m in months)
+    big = f"{t['sessions']:,}"
+    body = (kick("sessions this year") + f'<div class="big" style="--fit:{fit(big)}px">{big}</div>'
+            f'<div class="unit">sessions, busiest in {date.fromisoformat(stats["busiest_month"] + "-01").strftime("%B")}</div>'
+            f'<div class="cols">{bars}</div><div class="axis">{axis}</div>'
+            + cells([("active time", hours(t["active_seconds"])), ("busiest day", stats["busiest_weekday"]),
+                     ("covers", f'{plural(cov["accounts"], "account")}, {plural(cov["tools"], "tool")}')]))
+    return {"id": "numbers", "html": body,
+            "fields": ["totals.sessions", "totals.active_seconds", "by_month", "busiest_month", "busiest_weekday",
+                       "coverage.accounts", "coverage.tools"]}
+
+
+def card_streak(stats):
+    streak, t = stats["longest_streak"], stats["totals"]
+    if not streak["days"] or "active_dates" not in stats:
+        return None
+    active = set(stats["active_dates"])
+    run_start, run_end = streak["start"], streak["end"]
+    start, end = date.fromisoformat(stats["window"]["start"]), date.fromisoformat(stats["window"]["end"])
+    d = start - timedelta(days=(start.weekday() + 1) % 7)  # back to Sunday
+    squares = []
+    while d <= end or d.weekday() != 6:
+        iso = d.isoformat()
+        cls = "off" if d < start or d > end else "run" if run_start <= iso <= run_end else "on" if iso in active else ""
+        squares.append(f'<i class="{cls}"></i>')
+        d += timedelta(days=1)
+    big = str(streak["days"])
+    body = (kick("longest uptime") + f'<div class="big" style="--fit:{fit(big)}px">{big}</div>'
+            f'<div class="unit">days in a row, {nice_date(run_start)} to {nice_date(run_end)}</div>'
+            f'<div class="heat">{"".join(squares)}</div>'
+            '<div class="legend"><span><i style="background:var(--a)"></i>longest streak</span>'
+            '<span><i style="background:var(--mid)"></i>active day</span>'
+            f'<span><i style="background:var(--faint)"></i>quiet day</span><span>{nice_date(start.isoformat())} to {nice_date(end.isoformat())}, each column is a week</span></div>'
+            + cells([("days active", str(t["active_days"])), ("of", f"{(end - start).days + 1} days")]))
+    return {"id": "streak", "html": body,
+            "fields": ["longest_streak.days", "longest_streak.start", "longest_streak.end", "active_dates", "totals.active_days"]}
+
+
+def card_projects(stats):
+    if not supports(stats, "project") or not stats["top_projects"]:
+        return None
+    named = [p for p in stats["top_projects"] if p["project"] != "Other projects"]
+    other = [p for p in stats["top_projects"] if p["project"] == "Other projects"]
+    top = (named[:5] + other) if other else named[:6]
+    if not named:
+        return None
+    rows = [(p["project"], p["active_seconds"], hours(p["active_seconds"])) for p in top]
+    title = named[0]["project"]
+    body = (kick("where the time went") + f'<h1 style="--fit:{min(headline_size(title), fit(title))}px">{esc(title)}</h1>'
+            + hbars(rows))
+    return {"id": "projects", "html": body, "fields": ["top_projects[].project", "top_projects[].active_seconds"]}
+
+
+def card_tools(stats):
+    if not supports(stats, "tools") or not stats["top_tools"]:
+        return None
+    top = stats["top_tools"][:6]
+    title = top[0]["tool"]
+    body = (kick("most-called tool") + f'<h1 style="--fit:{min(headline_size(title), fit(title))}px">{esc(title)}</h1>'
+            + hbars([(x["tool"], x["calls"], f'{x["calls"]:,} calls') for x in top]))
+    return {"id": "tools", "html": body, "fields": ["top_tools[].tool", "top_tools[].calls"]}
+
+
+def card_mix(stats):
+    sources = stats["coverage"]["sources"]
+    if not 2 <= len(sources) <= 3:  # three validated series colors; more would need a new palette
+        return None
+    ranked = sorted(sources.items(), key=lambda kv: -kv[1]["sessions"])
+    name = lambda key: SOURCE_NAMES.get(key, key)
+
+    def bar(caption, field):
+        segs = []
+        for i, (key, v) in enumerate(ranked, 1):
+            share = (v[field] or 0) * 100
+            label = f"{round(share)}%" if share >= 9 else ""
+            segs.append(f'<div style="width:{share:.2f}%;background:var(--s{i})">{label}</div>')
+        return f'<div class="stack"><div class="cap">{caption}</div><div class="bar">{"".join(segs)}</div></div>'
+
+    legend = "".join(f'<span><i style="background:var(--s{i})"></i>{esc(name(k))}</span>' for i, (k, _) in enumerate(ranked, 1))
+    small = [f'{name(k)} {round((v[f] or 0) * 100)}% of {what}' for k, v in ranked
+             for f, what in (("share_of_sessions", "sessions"), ("share_of_active_time", "time")) if (v[f] or 0) * 100 < 9]
+    if small:
+        legend += f'<span>{esc("; ".join(small))}</span>'
+    title = name(ranked[0][0])
+    body = (kick("your ai mix") + f'<h1 style="--fit:{headline_size(title)}px">{esc(title)} opened the most sessions</h1>'
+            '<div class="grow"></div>' + bar("share of sessions", "share_of_sessions") + bar("share of active time", "share_of_active_time")
+            + f'<div class="legend" style="margin-top:26px">{legend}</div>')
+    return {"id": "ai-mix", "html": body,
+            "fields": ["coverage.sources[].share_of_sessions", "coverage.sources[].share_of_active_time"]}
+
+
+def card_late(stats):
+    late = stats["late_night"]
+    if late["share"] is None or "by_hour" not in stats:
+        return None
+    by_hour = stats["by_hour"]
+    top = max(by_hour) or 1
+    bars = "".join(f'<div class="{"hi" if h >= 22 or h < 5 else ""}" style="height:{n / top * 100:.1f}%"></div>'
+                   for h, n in enumerate(by_hour))
+    labels = {0: "12a", 6: "6a", 12: "12p", 18: "6p"}
+    axis = "".join(f"<span>{labels.get(h, '')}</span>" for h in range(24))
+    big = f"{round(late['share'] * 100)}%"
+    body = (kick("after hours") + f'<div class="big" style="--fit:{fit(big)}px">{big}</div>'
+            '<div class="unit">of your messages were sent between 10 pm and 5 am</div>'
+            f'<div class="cols">{bars}</div><div class="axis">{axis}</div>'
+            '<div class="legend"><span><i style="background:var(--a)"></i>late night</span>'
+            '<span><i style="background:var(--mid)"></i>rest of the day</span><span>messages by hour sent</span></div>'
+            + cells([("late-night messages", f"{late['user_messages']:,}"), ("all messages", f"{late['all_user_messages']:,}")]))
+    return {"id": "late-night", "html": body,
+            "fields": ["late_night.share", "late_night.user_messages", "late_night.all_user_messages", "by_hour"]}
+
+
+# ---- qualitative cards ---------------------------------------------------
+
+def load_cards(stats, draft):
+    path = ROOT / "cards.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    if data.get("mode") != stats["mode"]:
+        print(f'cards.json is {data.get("mode")} mode but stats.json is {stats["mode"]} mode: skipping card text.')
+        return {}
+    keep = ("approved", "pending") if draft else ("approved",)
+    return {c["id"]: c for c in data["cards"] if c.get("status") in keep}
+
+
+def unquote(text):
+    return text.strip().strip('"“”')
+
+
+def qualitative(stats, chosen):
+    out = []
+    for cid in ("catchphrase", "promotion", "weirdly_good_at", "signature_move", "smallest_hill"):
+        c = chosen.get(cid)
+        if not c:
+            continue
+        head = c["headline"]
+        if cid == "catchphrase":
+            said = unquote(head)
+            main = f'<div class="prompt" style="--fit:{min(104, fit(said, 900, 0.62))}px"><i>&gt;</i>{esc(said)}<u></u></div>'
+        elif cid == "promotion":
+            main = f'<h1 style="--fit:{headline_size(head)}px"><span style="color:var(--a)">+</span> {esc(head)}</h1>'
+        else:
+            main = f'<h1 style="--fit:{headline_size(head)}px">{esc(head)}</h1>'
+        chip = '<div class="chip">status: working as intended</div>' if cid == "smallest_hill" else ""
+        body = (kick(KICKERS[cid]) + '<div class="mid">' + main
+                + (f'<p class="body">{esc(c["body"])}</p>' if c.get("body") else "") + chip + "</div>")
+        out.append({"id": cid.replace("_", "-"), "html": body, "fields": [], "pending": c["status"] == "pending"})
+
+    moves = [chosen[k] for k in ("biggest_move_1", "biggest_move_2", "biggest_move_3") if k in chosen]
+    if moves:
+        entries = "".join(
+            f'<div><div class="tag"><i>+</i> {esc(m["section"].split(":")[-1].strip().lower())}</div>'
+            f'<h2>{esc(m["headline"])}</h2><p>{esc(m.get("body") or "")}</p></div>' for m in moves)
+        out.append({"id": "changelog", "html": kick("changelog") + f'<div class="log">{entries}</div>', "fields": [],
+                    "pending": any(m["status"] == "pending" for m in moves)})
+
+    if "summary" in chosen:
+        c, rows, fields = chosen["summary"], [], []
+        shipped = stats.get("shipped") or {}
+        if supports(stats, "pull_requests") and shipped.get("pull_requests"):
+            rows.append(("shipped", f'{plural(shipped["pull_requests"], "pull request")} across {plural(shipped["repositories"], "repo")}'))
+            fields += ["shipped.pull_requests", "shipped.repositories"]
+        if "promotion" in chosen:
+            rows.append(("role", chosen["promotion"]["headline"]))
+        if "catchphrase" in chosen:
+            rows.append(("most-run command", unquote(chosen["catchphrase"]["headline"])))
+        year = stats["window"]["end"][:4]
+        body = (kick(f"release notes, {year}") + f'<h1 style="--fit:{headline_size(c["headline"])}px">{esc(c["headline"])}</h1>'
+                + (f'<p class="body">{esc(c["body"])}</p>' if c.get("body") else "")
+                + '<div class="kv">' + "".join(f"<div><b>{esc(k)}</b><span>{esc(v)}</span></div>" for k, v in rows) + "</div>")
+        out.append({"id": "summary", "html": body, "fields": fields, "pending": c["status"] == "pending"})
+    return out
+
+
+def card_fine_print(stats):
+    cov = stats["coverage"]
+    rows = [(SOURCE_NAMES.get(k, k), f'{nice_date(v["first_session"])} to {nice_date(v["last_activity"], year=True)}')
+            for k, v in cov["sources"].items()]
+    scope = f'{plural(cov["accounts"], "account")}, {plural(cov["tools"], "tool")}'
+    if cov["shared_accounts_only"]:
+        scope += ". Shared accounts only"
+    body = (kick("fine print") + f'<h1 style="--fit:66px">What this recap covers</h1>'
+            f'<p class="fine">{esc(scope)}. A session counts with at least two messages from you. Active time adds up '
+            'the gaps between messages that are under five minutes. Nothing is estimated, and nothing here compares you '
+            'to anyone else. The full counting rules are in METHODOLOGY.md.</p>'
+            '<div class="kv">' + "".join(f"<div><b>{esc(k)}</b><span>{esc(v)}</span></div>" for k, v in rows) + "</div>")
+    return {"id": "fine-print", "html": body,
+            "fields": ["coverage.accounts", "coverage.tools", "coverage.sources[].first_session", "coverage.sources[].last_activity"]}
+
+
+def build_cards(stats, draft=False):
+    if not stats["totals"]["sessions"]:
+        return []
+    cards = [card_numbers(stats), card_streak(stats), card_projects(stats), card_tools(stats), card_mix(stats), card_late(stats)]
+    cards += qualitative(stats, load_cards(stats, draft))
+    cards.append(card_fine_print(stats))
+    return [c for c in cards if c]
 
 
 def card_html(card, index, total, accent, stats):
     year = stats["window"]["end"][:4]
     ribbon = " ".join(w for w in ("private" if stats["mode"] == "private" else "", "draft" if card.get("pending") else "") if w)
-    private = " private" if ribbon else ""
-    size = headline_size(card["title"]) if "body" in card else fit(card.get("big") or card.get("title"))
-    parts = [f'<div class="card{private}" style="--a:{accent};--fit:{size}px">',
-             f'<div class="top"><span>Hindsight {year}</span><span>{index:02d} / {esc(card["section"])}</span></div>',
-             f'<div class="label">{esc(card["label"])}</div>']
-    if "big" in card:
-        parts.append(f'<div class="big">{esc(card["big"])}</div><div class="unit">{esc(card["unit"])}</div>')
-    else:
-        parts.append(f'<h1>{esc(card["title"])}</h1>')
-    if card.get("body"):
-        parts.append(f'<p class="body">{esc(card["body"])}</p>')
-    parts.append(f'<div class="rows{" stack" if card.get("stack") else ""}">')
-    parts += [f'<div class="row"><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in card.get("rows", [])]
-    parts.append(f'</div><div class="foot">{esc(coverage_line(stats, card.get("needs")))}</div>')
-    if ribbon:
-        parts.append(f'<div class="wm">{ribbon}</div>')
-    parts.append("</div>")
-    return "".join(parts)
+    return (f'<div class="card{" private" if ribbon else ""}" style="--a:{accent}">'
+            f'<div class="top"><span>hindsight {year}</span><span>{index:02d}/{total:02d}</span></div>'
+            + card["html"] + (f'<div class="wm">{ribbon}</div>' if ribbon else "") + "</div>")
 
 
 def page_html(theme, bodies):
@@ -199,9 +311,7 @@ def page_html(theme, bodies):
 
 
 def render(stats, theme, out, draft=False):
-    cards = build_cards(stats)
-    if cards:
-        cards += qualitative_cards(stats, ROOT / "cards.json", draft)
+    cards = build_cards(stats, draft)
     if not cards:
         print("Nothing to render: stats.json has no sessions.")
         return
