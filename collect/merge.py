@@ -101,6 +101,8 @@ def eligible(cfg, private):
         records = [r for r in records if r["account"] in shared]
         excluded["sessions_in_unshared_accounts"] = before - len(records)
     records, excluded["duplicates"] = dedupe(records)
+    aliases = cfg["project_aliases"]
+    records = [{**r, "project": aliases.get(r["project"], r["project"])} for r in records]
 
     sessions = []
     for rec in records:
