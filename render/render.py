@@ -102,6 +102,18 @@ def build_cards(stats):
             "rows": [(x["tool"], f"{x['calls']:,} calls") for x in top],
             "fields": ["top_tools[0:5].tool", "top_tools[0:5].calls"],
         })
+    sources = stats["coverage"]["sources"]
+    if len(sources) > 1:
+        ranked = sorted(sources.items(), key=lambda kv: -kv[1]["sessions"])
+        pct = lambda x: f"{round((x or 0) * 100)}%"
+        cards.append({
+            "id": "ai-mix", "section": "Your AI mix", "label": "The one you reached for most",
+            "title": SOURCE_NAMES.get(ranked[0][0], ranked[0][0]),
+            "rows": [(SOURCE_NAMES.get(name, name),
+                      f'{pct(v["share_of_sessions"])} of sessions, {pct(v["share_of_active_time"])} of time')
+                     for name, v in ranked],
+            "fields": ["coverage.sources[].share_of_sessions", "coverage.sources[].share_of_active_time"],
+        })
     late = stats["late_night"]
     if supports(stats, "message_timestamps") and late["share"] is not None:
         cards.append({

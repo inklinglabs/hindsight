@@ -32,6 +32,11 @@ the output so anyone reading a card can check the rules behind it.
   run where the assistant keeps working without a pause therefore counts
   as active time even if the person stepped away.
 
+- Some exports record only when the person sent a message, not when the
+  reply finished (Gemini's Takeout export is one). For those sources the
+  gaps are between the person's own messages, so their active time runs
+  low next to sources that record both sides.
+
 ## Other measures
 
 - **Busiest day of week, busiest month:** by number of sessions started.
@@ -42,6 +47,10 @@ the output so anyone reading a card can check the rules behind it.
   of all user messages.
 - **Top projects:** ranked by active time. For Claude Code the project is
   the folder the session ran in.
+- **Your AI mix:** each source's share of counted sessions and of active
+  time.
+- **Shipped:** distinct pull requests linked to counted sessions, and the
+  number of repositories they belong to.
 - **Most-used tools:** number of tool calls, including calls made by
   subagents. Connector (MCP) tools are grouped by connector.
 
