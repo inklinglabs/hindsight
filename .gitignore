@@ -1,0 +1,18 @@
+# Private data: never commit
+input/
+reference/
+collected/
+output/
+stats.json
+cards.json
+review.json
+review.md
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
