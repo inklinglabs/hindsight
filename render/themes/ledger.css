@@ -9,3 +9,5 @@ h1{font-weight:900;font-size:min(104px,var(--fit));line-height:.98;letter-spacin
 .row b{font-weight:800;font-size:38px}
 .foot{color:#555}
 .wm{background:#111;color:#f4f1ea}
+.stack .row span{font:600 22px/1.2 Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;color:#555}
+.stack .row b{font-size:34px}

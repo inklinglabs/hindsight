@@ -10,3 +10,5 @@ h1{font-weight:900;font-size:min(112px,var(--fit));line-height:.96;letter-spacin
 .row b{font-weight:800;font-size:38px}
 .foot{color:#6d6d74}
 .wm{background:var(--a);color:#0d0d0f}
+.body{color:#d6d6d2}
+.stack .row b{font-size:34px}

@@ -28,5 +28,10 @@ machines:
 # cards. Everything else counts toward totals only.
 allowlist_projects: []
 
+# Projects that never feed card text or the model, in any mode. Use this
+# for anything touching health, family, finances, faith, or HR. The
+# keyword filter is a backstop, not a guarantee.
+exclude_projects: []
+
 # Optional: merge renamed folders into one project name.
 project_aliases: {}

@@ -12,6 +12,9 @@ against Claude Code 2.1.197 through 2.1.337:
   can appear in two files, so records are grouped by sessionId and
   deduplicated by uuid across every file.
 - Most "user" records are tool results, not typed prompts. See is_human().
+- "pr-link" records (sessionId, prRepository, prNumber, prUrl) mark a pull
+  request the session opened or worked on.
+- "custom-title" and "ai-title" records carry the session's title.
 - One API response is split across several "assistant" records that repeat
   the same message.id and usage block, so tokens are counted once per
   message.id.
@@ -25,7 +28,8 @@ from ..common import first_message_hash, normalize_project
 
 SOURCE = "claude_code"
 KIND = "local"  # reads this machine's own data, not an export in input/
-FIELDS = {"message_timestamps": True, "tools": True, "models": True, "tokens": True, "project": True}
+FIELDS = {"message_timestamps": True, "tools": True, "models": True, "tokens": True, "project": True,
+          "pull_requests": True}
 
 NOT_TYPED = ("<local-command-stdout>", "<task-notification>", "[Request interrupted", "<command-message>", "<system-reminder>")
 
@@ -64,7 +68,7 @@ def collect(ctx):
     aliases = ctx["config"].get("project_aliases")
     sessions = defaultdict(lambda: {
         "all": [], "user": [], "tools": Counter(), "models": Counter(),
-        "cwds": Counter(), "usage": {}, "first": None,
+        "cwds": Counter(), "usage": {}, "first": None, "prs": set(),
     })
     seen = set()
     for file in sorted(root.glob("**/*.jsonl")):
@@ -75,6 +79,9 @@ def collect(ctx):
                 except json.JSONDecodeError:
                     continue
                 kind, sid, ts, uuid = rec.get("type"), rec.get("sessionId"), rec.get("timestamp"), rec.get("uuid")
+                if kind == "pr-link" and sid and rec.get("prRepository"):
+                    sessions[sid]["prs"].add(f'{rec["prRepository"]}#{rec.get("prNumber")}')
+                    continue
                 if kind not in ("user", "assistant") or not sid or not ts or uuid in seen:
                     continue
                 seen.add(uuid)
@@ -130,5 +137,30 @@ def collect(ctx):
             "tools": dict(s["tools"]),
             "models": dict(s["models"]),
             "tokens": dict(tokens) if s["usage"] else None,
+            "pull_requests": sorted(s["prs"]),
             "first_message_hash": first_message_hash(s["first"][1]) if s["first"] else None,
         }
+
+
+def excerpts(ctx, session_ids):
+    """Yield the user's own typed messages for the given sessions (insights stage only)."""
+    wanted, root, seen, titles, out = set(session_ids), Path(ctx.get("path") or default_path()), set(), {}, []
+    for file in sorted(root.glob("*/*.jsonl")):
+        with open(file, errors="replace") as handle:
+            for line in handle:
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                sid = rec.get("sessionId")
+                if sid not in wanted:
+                    continue
+                if rec.get("type") in ("custom-title", "ai-title"):
+                    titles[sid] = rec.get("customTitle") or rec.get("aiTitle") or titles.get(sid)
+                elif rec.get("type") == "user" and rec.get("uuid") not in seen:
+                    seen.add(rec.get("uuid"))
+                    text = user_text(rec)
+                    if is_human(rec, text) and not text.lstrip().startswith("<"):
+                        out.append({"session_id": sid, "ts": rec["timestamp"], "text": text})
+    for item in sorted(out, key=lambda x: x["ts"]):
+        yield {**item, "title": titles.get(item["session_id"])}

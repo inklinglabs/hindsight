@@ -18,9 +18,10 @@ INPUT = ROOT / "input"
 RECORD_KEYS = (
     "session_id", "source", "account", "machine", "project", "project_path",
     "start", "end", "message_timestamps", "user_message_timestamps",
-    "user_message_count", "tools", "models", "tokens", "first_message_hash",
+    "user_message_count", "tools", "models", "tokens", "pull_requests",
+    "first_message_hash",
 )
-FIELD_NAMES = ("message_timestamps", "tools", "models", "tokens", "project")
+FIELD_NAMES = ("message_timestamps", "tools", "models", "tokens", "project", "pull_requests")
 
 
 def load_config(path=None):
@@ -38,6 +39,7 @@ def load_config(path=None):
     cfg.setdefault("machines", {})
     cfg.setdefault("allowlist_projects", [])
     cfg.setdefault("project_aliases", {})
+    cfg.setdefault("exclude_projects", [])
     return cfg
 
 

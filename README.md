@@ -15,7 +15,7 @@ instructions will land here as each stage ships.
    the personality cards. You approve, edit, or drop each one.
 3. **render**: HTML templates become 1080x1080 PNG cards and a PDF.
 
-## Run it (work in progress)
+## Run it
 
 ```sh
 python3 -m venv .venv
@@ -24,19 +24,64 @@ python3 -m venv .venv
 cp config.example.yaml config.yaml   # then edit accounts and machines
 
 .venv/bin/python -m collect.collect  # on each computer
-.venv/bin/python -m collect.merge    # share mode; add --private for everything
+.venv/bin/python -m collect.merge    # writes stats.json
+.venv/bin/python -m insights.sample  # writes insights_input.json
+# a model drafts cards.json from insights_input.json (see SKILL.md)
+.venv/bin/python -m insights.review  # approve, edit, or drop each card
 .venv/bin/python -m render.render    # cards land in output/<mode>/<theme>/
 ```
+
+With Claude Code, `SKILL.md` runs all of this for you, including the
+review step. Add `--private` to merge, sample and render for a version
+with every account and project. Private cards are watermarked.
 
 To merge several computers, copy each one's `collected/<account>-<machine>/`
 folder into `collected/` on one machine, then run merge there.
 
 Counting rules are in `METHODOLOGY.md`.
 
+## Sources
+
+| Source | Where it comes from | Status |
+|---|---|---|
+| Claude Code | Local transcripts in `~/.claude/projects` | Working |
+| Gemini (agy CLI) | Local history in `~/.gemini/antigravity-cli` | Working |
+| Claude chat | Account export in `input/<account>/claude_chat/` | Not built yet |
+| ChatGPT | Account export in `input/<account>/chatgpt/` | Not built yet |
+| Gemini app | Google Takeout | Not built yet |
+
+Claude Code deletes CLI transcripts after 30 days by default. To keep
+them, add `"cleanupPeriodDays": 3650` to `~/.claude/settings.json` on
+each computer.
+
 ## Privacy
 
-`input/`, `reference/`, `collected/`, `output/`, `config.yaml`, `stats.json`, `cards.json`, and the
-review file are gitignored and never leave your machine through this repo.
+Share mode is the default. In share mode:
+
+- Only accounts marked `share: true` in `config.yaml` are included, in
+  card text and in totals. New accounts start as `share: false`.
+- Only projects on `allowlist_projects` can be named or quoted. The
+  rest count toward totals and show as "Other projects".
+
+In every mode, projects on `exclude_projects` never feed card text, and
+a keyword filter drops anything touching health, family, finances,
+faith, or HR, plus any message that looks like it holds a password or
+key. The filter is a backstop. `exclude_projects` and the review step
+are the real controls.
+
+### What leaves your machine
+
+- **collect, merge, render:** nothing. No network calls.
+- **insights:** the contents of `insights_input.json` and nothing else.
+  That file is a sample of your own typed messages (cut to 400
+  characters each) and session titles from eligible sessions. It goes to
+  whichever model drafts the cards. With the Claude Code skill, that is
+  Anthropic, under the account Claude Code is signed in to. Open the
+  file before that step if you want to see exactly what will be sent.
+
+`input/`, `reference/`, `collected/`, `output/`, `config.yaml`,
+`stats.json`, `cards.json`, `review.json` and `insights_input.json` are
+gitignored.
 
 ## License
 

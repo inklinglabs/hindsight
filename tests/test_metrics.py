@@ -29,4 +29,12 @@ kept, dropped = dedupe([
 assert dropped == 2 and sorted(r["session_id"] for r in kept) == ["a", "c"]
 assert len(kept[0]["message_timestamps"]) == 9
 
+from insights.rules import DASHES, has_secret, is_sensitive
+
+assert is_sensitive("appointment with the podiatrist") and is_sensitive("update my resume")
+assert is_sensitive("family health app") and not is_sensitive("fix the date picker on mobile")
+assert has_secret("sk-ant-api03-" + "a1" * 20) and has_secret("password: hunter2hunter2")
+assert not has_secret("merged and tagged, workflow is running")
+assert DASHES.search("a \u2014 b") and not DASHES.search("a - b")
+
 print("ok")

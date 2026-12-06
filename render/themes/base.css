@@ -12,3 +12,11 @@ body{margin:0}
 .wm{position:absolute;top:150px;right:-78px;transform:rotate(45deg);width:340px;text-align:center;
  font:700 26px/1 Menlo,monospace;letter-spacing:.2em;padding:14px 0;text-transform:uppercase}
 .private .top{padding-right:190px}
+.body{font-size:36px;line-height:1.34;margin-top:36px;max-width:880px}
+h1{text-wrap:balance}
+.stack .row{display:block}
+.stack .row span{display:block;white-space:normal}
+.stack .row b{display:block;white-space:normal;margin-top:6px;line-height:1.15}
+.wm{width:420px;right:-118px;top:118px;font-size:21px;letter-spacing:.14em}
+.private h1{max-width:800px}
+.body{font-size:38px;margin-bottom:28px}

@@ -84,11 +84,11 @@ def dedupe(records):
     return kept, dropped
 
 
-def build(cfg, private):
+def eligible(cfg, private):
+    """Apply share flags, dedupe, the window and the 2-message rule. Shared with the insights stage."""
     tz = ZoneInfo(cfg["timezone"])
     win_start = datetime.combine(cfg["window"]["start"], time.min, tz)
     win_end = datetime.combine(cfg["window"]["end"] + timedelta(days=1), time.min, tz)
-    allow = set(cfg["allowlist_projects"])
     shared = {name for name, a in cfg["accounts"].items() if (a or {}).get("share") is True}
 
     meta, records = load_records()
@@ -111,6 +111,13 @@ def build(cfg, private):
         clip = lambda xs: [d for d in (parse_ts(x).astimezone(tz) for x in xs or []) if win_start <= d < win_end]
         sessions.append({**rec, "_start": start, "_all": clip(rec["message_timestamps"]),
                          "_user": clip(rec["user_message_timestamps"])})
+    return meta, sessions, excluded
+
+
+def build(cfg, private):
+    tz = ZoneInfo(cfg["timezone"])
+    allow = set(cfg["allowlist_projects"])
+    meta, sessions, excluded = eligible(cfg, private)
 
     fields = defaultdict(dict)
     for m in meta:
@@ -121,6 +128,7 @@ def build(cfg, private):
     by_source = defaultdict(lambda: {"sessions": 0, "active_seconds": 0.0, "accounts": set(), "machines": set(),
                                      "first": None, "last": None})
     days, user_total, late, total_active = set(), 0, 0, 0.0
+    prs, pr_projects = set(), set()
     for s in sessions:
         act = active_seconds(s["_all"])
         total_active += act
@@ -140,6 +148,9 @@ def build(cfg, private):
             models[model] += n
         for key, n in (s["tokens"] or {}).items():
             tokens[key] += n
+        for pr in s.get("pull_requests") or []:
+            prs.add(pr)
+            pr_projects.add(pr.split("#")[0])
         for d in s["_user"]:
             days.add(d.date())
             user_total += 1
@@ -168,6 +179,8 @@ def build(cfg, private):
             "shared_accounts_only": not private,
             "sources": {
                 name: {"sessions": v["sessions"], "active_seconds": round(v["active_seconds"]),
+                       "share_of_sessions": round(v["sessions"] / len(sessions), 4),
+                       "share_of_active_time": round(v["active_seconds"] / total_active, 4) if total_active else None,
                        "accounts": len(v["accounts"]), "machines": len(v["machines"]),
                        "first_session": v["first"], "last_activity": v["last"],
                        "fields": {f: bool(fields[name].get(f)) for f in FIELD_NAMES}}
@@ -192,6 +205,7 @@ def build(cfg, private):
         "top_tools": [{"tool": t, "calls": n} for t, n in tools.most_common(15)],
         "models": dict(models.most_common()),
         "tokens": dict(tokens) or None,
+        "shipped": {"pull_requests": len(prs), "repositories": len(pr_projects)},
         "late_night": {"user_messages": late, "all_user_messages": user_total,
                        "share": round(late / user_total, 4) if user_total else None},
         "excluded": dict(excluded),
