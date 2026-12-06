@@ -1,0 +1,14 @@
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.card{width:1080px;height:1080px;position:relative;overflow:hidden;display:flex;flex-direction:column;
+ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;page-break-after:always}
+.top{display:flex;justify-content:space-between;font-family:Menlo,monospace;font-size:24px;line-height:1;
+ letter-spacing:.08em;text-transform:uppercase}
+.rows{margin-top:auto}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{white-space:nowrap}
+.foot{font:500 21px/1.35 Menlo,monospace;margin-top:24px}
+.wm{position:absolute;top:150px;right:-78px;transform:rotate(45deg);width:340px;text-align:center;
+ font:700 26px/1 Menlo,monospace;letter-spacing:.2em;padding:14px 0;text-transform:uppercase}
+.private .top{padding-right:190px}

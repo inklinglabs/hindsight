@@ -1,0 +1,11 @@
+/* Ledger: off-white, black type, one flat accent, ruled rows. */
+.card{background:#f4f1ea;color:#111;padding:84px}
+.top{font-weight:600;padding-bottom:28px;border-bottom:3px solid #111}
+.label{align-self:flex-start;background:var(--a);color:#111;font-weight:700;font-size:30px;padding:12px 20px;margin-top:60px}
+.big{font-weight:900;font-size:min(300px,var(--fit));line-height:.86;letter-spacing:-.05em;margin-top:40px}
+.unit{font-weight:700;font-size:50px;line-height:1.1;margin-top:18px}
+h1{font-weight:900;font-size:min(104px,var(--fit));line-height:.98;letter-spacing:-.035em;margin-top:44px}
+.row{border-top:2px solid #111;padding:20px 0;font-size:34px}
+.row b{font-weight:800;font-size:38px}
+.foot{color:#555}
+.wm{background:#111;color:#f4f1ea}

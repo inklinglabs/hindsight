@@ -1,0 +1,32 @@
+# Copy to config.yaml and edit. config.yaml is gitignored.
+
+window:
+  start: 2026-01-01
+  end: 2026-11-30
+timezone: America/Chicago
+
+# Card design: ledger, signal, or both.
+theme: both
+
+# Every account starts private. Only accounts with share: true appear in
+# the default (share mode) recap, in card text or in totals.
+accounts:
+  personal:
+    share: false
+  work:
+    share: false
+
+# One entry per computer you run the collector on. The key is the hostname
+# (run `hostname` to see it; drop any .local or .lan ending). "account" is
+# the account that machine's local tools (Claude Code) are signed in to.
+machines:
+  Example-MacBook:
+    name: macbook
+    account: personal
+
+# Within shared accounts, only these projects may be named or quoted on
+# cards. Everything else counts toward totals only.
+allowlist_projects: []
+
+# Optional: merge renamed folders into one project name.
+project_aliases: {}

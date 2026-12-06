@@ -16,3 +16,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Local config (holds your account names and project allowlist)
+config.yaml
