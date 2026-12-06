@@ -85,12 +85,14 @@ def build_cards(stats):
             "fields": ["longest_streak.days", "longest_streak.start", "longest_streak.end", "totals.active_days"],
         })
     if supports(stats, "project") and stats["top_projects"]:
-        top = stats["top_projects"][:5]
+        named = [p for p in stats["top_projects"] if p["project"] != "Other projects"]
+        other = [p for p in stats["top_projects"] if p["project"] == "Other projects"]
+        top = named[:4] + other if other else named[:5]
         cards.append({
             "id": "projects", "needs": "project", "section": "Top projects", "label": "Where the time went",
             "title": top[0]["project"],
             "rows": [(p["project"], hours(p["active_seconds"])) for p in top],
-            "fields": ["top_projects[0:5].project", "top_projects[0:5].active_seconds"],
+            "fields": ["top_projects[].project", "top_projects[].active_seconds"],
         })
     if supports(stats, "tools") and stats["top_tools"]:
         top = stats["top_tools"][:5]
