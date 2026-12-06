@@ -20,7 +20,7 @@ from collections import defaultdict
 from datetime import datetime
 
 from collect.adapters import ADAPTERS
-from collect.common import INPUT, ROOT, hostname, load_config
+from collect.common import INPUT, ROOT, load_config
 from collect.merge import active_seconds, eligible
 
 from .rules import has_secret, is_sensitive
@@ -75,7 +75,6 @@ def main():
         cited = {sid for cid, r in json.loads(review_file.read_text()).items() if cid in live for sid in r["session_ids"]}
         chosen.update({s["session_id"]: s for s in pool if s["session_id"] in cited})
 
-    machine = (cfg["machines"].get(hostname()) or {}).get("name")
     texts = defaultdict(list)
     titles, raw_titles, flagged = {}, set(), set()
     by_source = defaultdict(list)
@@ -85,7 +84,8 @@ def main():
         adapter = ADAPTERS[source]
         if not hasattr(adapter, "excerpts"):
             continue
-        local = [s["session_id"] for s in group if s["machine"] == machine]
+        # Try every id locally: a session kept from another machine's copy may also exist here.
+        local = [s["session_id"] for s in group]
         calls = [({"config": cfg}, local)] if adapter.KIND == "local" else [
             ({"config": cfg, "path": INPUT / acct / adapter.INPUT_NAMES[0]}, [s["session_id"] for s in group if s["account"] == acct])
             for acct in {s["account"] for s in group}]

@@ -89,6 +89,7 @@ def main():
             if getattr(args, field) is not None:
                 card[field] = getattr(args, field)
         card["edited"] = True
+        card["status"] = "pending"  # an edit must pass the checks again
         args.approve.append(args.edit)
     targets = list(by_id) if args.approve_all else args.approve
     for cid in targets:
