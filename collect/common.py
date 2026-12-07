@@ -63,7 +63,7 @@ def normalize_project(cwd, aliases=None):
     """Turn a working directory into (project name, home-relative path)."""
     if not cwd:
         return None, None
-    path = re.sub(r"/\.claude/worktrees/.*$", "", cwd.rstrip("/"))
+    path = re.sub(r"[/\\]\.claude[/\\]worktrees[/\\].*$", "", cwd.rstrip("/\\"))
     home = str(Path.home())
     shown = "~" + path[len(home):] if path.startswith(home) else path
     name = Path(path).name or shown

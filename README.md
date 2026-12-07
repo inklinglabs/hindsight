@@ -24,7 +24,9 @@ instructions will land here as each stage ships.
 Claude installs what it needs, asks a few setup questions, collects your
 data, shows you a list of projects to allow, drafts the personality
 cards for you to approve, and renders everything. Plan on about ten
-minutes. You need a Mac with Python 3.10 or later.
+minutes. You need Python 3.10 or later. It is built and tested on macOS;
+the fonts are bundled, so Linux should render the same. Windows is
+untested.
 
 Cards land in `output/share/day/` and `output/share/night/`, each with a
 `recap.pdf`.
@@ -116,4 +118,6 @@ gitignored.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. The bundled Inter and Inter Tight fonts in
+`render/fonts/` are under the SIL Open Font License; their license files
+sit beside them.

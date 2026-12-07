@@ -12,6 +12,7 @@ images. Private-mode output is always watermarked.
 import argparse
 import html
 import json
+import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 THEMES = Path(__file__).resolve().parent / "themes"
+FONTS = Path(__file__).resolve().parent / "fonts"
 
 # Each card gets a color field: (background, ink, accent). Accent is only used for shapes and dots.
 THEME_COLORS = {
@@ -125,7 +127,7 @@ def card_title(stats, name):
     who = f"{esc(name)}&#39;s year with AI" if name else "My year with AI"
     body = ('<i class="sh t-ring"></i><i class="sh t-dot"></i><i class="sh t-pill"></i><i class="sh t-pill2"></i><i class="sh t-half"></i>'
             '<div class="t-word">hindsight</div>'
-            f'<div class="t-year"><span>{year[:2]}</span><span>{year[2:]}</span></div>'
+            f'<div class="t-year"><span>{esc(year[:2])}</span><span>{esc(year[2:])}</span></div>'
             f'<div class="t-who">{who},<br>rewound.</div>'
             f'<div class="t-meta"><span>{nice_date(start)} to {nice_date(end)}</span><span>{esc(" + ".join(tools))}</span></div>')
     return {"id": "title", "html": body, "fields": ["window", "coverage.sources"], "bare": True}
@@ -435,7 +437,10 @@ def card_html(card, index, total, theme, stats):
 
 
 def page_html(bodies):
-    css = (THEMES / "base.css").read_text()
+    faces = "".join(
+        f'@font-face{{font-family:"{family}";src:url("{(FONTS / file).as_uri()}") format("truetype");font-weight:100 900}}'
+        for family, file in (("Inter", "Inter.ttf"), ("Inter Tight", "InterTight.ttf")))
+    css = faces + (THEMES / "base.css").read_text()
     return f'<!doctype html><meta charset="utf-8"><style>@page{{size:1080px 1080px;margin:0}}{css}</style>' + "".join(bodies)
 
 
@@ -448,13 +453,18 @@ def render(stats, theme, out, draft=False, name=None):
     for old in list(out.glob("*.png")) + list(out.glob("*.pdf")):
         old.unlink()
     bodies = [card_html(c, i, len(cards), theme, stats) for i, c in enumerate(cards, 1)]
-    with sync_playwright() as p:
+    # Render from a local file so the bundled fonts load. Page scripts are off and the
+    # browser is offline: card text comes from your own data, and nothing should phone out.
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+        source = Path(tmp) / "recap.html"
+        source.write_text(page_html(bodies), encoding="utf-8")
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1080, "height": 1080})
-        for i, (card, body) in enumerate(zip(cards, bodies), 1):
-            page.set_content(page_html([body]))
-            page.screenshot(path=str(out / f"{i:02d}-{card['id']}.png"))
-        page.set_content(page_html(bodies))
+        context = browser.new_context(viewport={"width": 1080, "height": 1080}, java_script_enabled=False, offline=True)
+        page = context.new_page()
+        page.goto(source.as_uri(), wait_until="load")
+        shots = page.locator(".card")
+        for i, card in enumerate(cards, 1):
+            shots.nth(i - 1).screenshot(path=str(out / f"{i:02d}-{card['id']}.png"))
         page.pdf(path=str(out / "recap.pdf"), width="1080px", height="1080px", print_background=True)
         browser.close()
     manifest = [{"file": f"{i:02d}-{c['id']}.png", "stats_fields": c["fields"]} for i, c in enumerate(cards, 1)]
