@@ -6,3 +6,4 @@ h1{color:var(--a)}
 .cells div{border-top-color:var(--a)}
 .wm{background:var(--a);color:#0d0d0f}
 .heat i.on{background:#8d8d98}
+.heroes b{color:var(--a)}

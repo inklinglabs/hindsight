@@ -59,9 +59,10 @@ the output so anyone reading a card can check the rules behind it.
 - Each source declares which fields it can supply. A card renders only
   if every source behind it supplies the fields it needs.
 - A missing field is never estimated.
-- The closing "fine print" card states what the recap covers: how many
-  accounts and tools, and the real first and last dates for each source.
-  Local transcripts may not reach back to the start of the window.
+- The first card states how many accounts and tools the recap covers.
+  The real first and last dates for each source are in coverage.md,
+  which ships beside the cards. Local transcripts may not reach back to
+  the start of the window.
 
 ## Comparisons
 

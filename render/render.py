@@ -5,9 +5,10 @@
 The recap is framed as release notes for the person's year. Numbers cards
 are charts drawn from stats.json; the fields each card used are written to
 cards-manifest.json next to the images. A card is skipped when no source
-supplies its fields. Coverage (accounts, tools, real date ranges) is stated
-once, on the closing "fine print" card. Private-mode output is always
-watermarked.
+supplies its fields. The first card says how many accounts and tools are
+covered; the real date range for each source goes in coverage.md, written
+beside the images with a copy of METHODOLOGY.md. Private-mode output is
+always watermarked.
 """
 import argparse
 import html
@@ -103,7 +104,8 @@ def card_numbers(stats):
             f'<div class="unit">sessions, busiest in {date.fromisoformat(stats["busiest_month"] + "-01").strftime("%B")}</div>'
             f'<div class="cols">{bars}</div><div class="axis">{axis}</div>'
             + cells([("active time", hours(t["active_seconds"])), ("busiest day", stats["busiest_weekday"]),
-                     ("covers", f'{plural(cov["accounts"], "account")}, {plural(cov["tools"], "tool")}')]))
+                     ("covers", f'{plural(cov["accounts"], "shared account" if cov["shared_accounts_only"] else "account")}, '
+                                f'{plural(cov["tools"], "tool")}')]))
     return {"id": "numbers", "html": body,
             "fields": ["totals.sessions", "totals.active_seconds", "by_month", "busiest_month", "busiest_weekday",
                        "coverage.accounts", "coverage.tools"]}
@@ -249,43 +251,43 @@ def qualitative(stats, chosen):
     moves = [chosen[k] for k in ("biggest_move_1", "biggest_move_2", "biggest_move_3") if k in chosen]
     if moves:
         entries = "".join(
-            f'<div><div class="tag"><i>+</i> {esc(m["section"].split(":")[-1].strip().lower())}</div>'
-            f'<h2>{esc(m["headline"])}</h2><p>{esc(m.get("body") or "")}</p></div>' for m in moves)
-        out.append({"id": "changelog", "html": kick("changelog") + f'<div class="log">{entries}</div>', "fields": [],
+            f'<div class="stop"><div class="when">{esc(m["section"].split(":")[-1].strip()[:3].lower())}</div>'
+            f'<div class="what"><h2>{esc(m["headline"])}</h2><p>{esc(m.get("body") or "")}</p></div></div>' for m in moves)
+        out.append({"id": "changelog", "html": kick("changelog") + f'<div class="timeline">{entries}</div>', "fields": [],
                     "pending": any(m["status"] == "pending" for m in moves)})
 
     if "summary" in chosen:
-        c, rows, fields = chosen["summary"], [], []
+        c, heroes, fields, small = chosen["summary"], "", [], []
         shipped = stats.get("shipped") or {}
         if supports(stats, "pull_requests") and shipped.get("pull_requests"):
-            rows.append(("shipped", f'{plural(shipped["pull_requests"], "pull request")} across {plural(shipped["repositories"], "repo")}'))
+            heroes = ('<div class="heroes">'
+                      f'<div><b>{shipped["pull_requests"]:,}</b><span>pull request{"" if shipped["pull_requests"] == 1 else "s"}</span></div>'
+                      f'<div><b>{shipped["repositories"]:,}</b><span>repo{"" if shipped["repositories"] == 1 else "s"}</span></div></div>')
             fields += ["shipped.pull_requests", "shipped.repositories"]
         if "promotion" in chosen:
-            rows.append(("role", chosen["promotion"]["headline"]))
+            small.append(("signed off as", chosen["promotion"]["headline"]))
         if "catchphrase" in chosen:
-            rows.append(("most-run command", unquote(chosen["catchphrase"]["headline"])))
+            small.append(("last words", unquote(chosen["catchphrase"]["headline"])))
         year = stats["window"]["end"][:4]
-        body = (kick(f"release notes, {year}") + f'<h1 style="--fit:{headline_size(c["headline"])}px">{esc(c["headline"])}</h1>'
-                + (f'<p class="body">{esc(c["body"])}</p>' if c.get("body") else "")
-                + '<div class="kv">' + "".join(f"<div><b>{esc(k)}</b><span>{esc(v)}</span></div>" for k, v in rows) + "</div>")
+        body = (kick(f"release notes, {year}") + f'<h1 style="--fit:68px">{esc(c["headline"])}</h1>'
+                + (f'<p class="body" style="font-size:34px;margin-top:22px">{esc(c["body"])}</p>' if c.get("body") else "")
+                + '<div class="grow"></div>' + heroes + (cells(small) if small else ""))
         out.append({"id": "summary", "html": body, "fields": fields, "pending": c["status"] == "pending"})
     return out
 
 
-def card_fine_print(stats):
+def coverage_text(stats):
+    """What the recap covers, written to coverage.md beside the cards."""
     cov = stats["coverage"]
-    rows = [(SOURCE_NAMES.get(k, k), f'{nice_date(v["first_session"])} to {nice_date(v["last_activity"], year=True)}')
-            for k, v in cov["sources"].items()]
-    scope = f'{plural(cov["accounts"], "account")}, {plural(cov["tools"], "tool")}'
-    if cov["shared_accounts_only"]:
-        scope += ". Shared accounts only"
-    body = (kick("fine print") + f'<h1 style="--fit:66px">What this recap covers</h1>'
-            f'<p class="fine">{esc(scope)}. A session counts with at least two messages from you. Active time adds up '
-            'the gaps between messages that are under five minutes. Nothing is estimated, and nothing here compares you '
-            'to anyone else. The full counting rules are in METHODOLOGY.md.</p>'
-            '<div class="kv">' + "".join(f"<div><b>{esc(k)}</b><span>{esc(v)}</span></div>" for k, v in rows) + "</div>")
-    return {"id": "fine-print", "html": body,
-            "fields": ["coverage.accounts", "coverage.tools", "coverage.sources[].first_session", "coverage.sources[].last_activity"]}
+    lines = ["# What this recap covers", "",
+             f'- Window: {stats["window"]["start"]} through {stats["window"]["end"]} ({stats["timezone"]})',
+             f'- {plural(cov["accounts"], "account")}, {plural(cov["tools"], "tool")}'
+             + (". Shared accounts only." if cov["shared_accounts_only"] else ". Every account (private mode)."), "",
+             "| Tool | First session | Last activity | Sessions |", "|---|---|---|---|"]
+    lines += [f'| {SOURCE_NAMES.get(k, k)} | {v["first_session"]} | {v["last_activity"]} | {v["sessions"]} |'
+              for k, v in cov["sources"].items()]
+    lines += ["", "Counting rules are in METHODOLOGY.md, in this folder."]
+    return "\n".join(lines) + "\n"
 
 
 def build_cards(stats, draft=False):
@@ -293,7 +295,6 @@ def build_cards(stats, draft=False):
         return []
     cards = [card_numbers(stats), card_streak(stats), card_projects(stats), card_tools(stats), card_mix(stats), card_late(stats)]
     cards += qualitative(stats, load_cards(stats, draft))
-    cards.append(card_fine_print(stats))
     return [c for c in cards if c]
 
 
@@ -331,6 +332,8 @@ def render(stats, theme, out, draft=False):
         browser.close()
     manifest = [{"file": f"{i:02d}-{c['id']}.png", "stats_fields": c["fields"]} for i, c in enumerate(cards, 1)]
     (out / "cards-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (out / "coverage.md").write_text(coverage_text(stats))
+    (out / "METHODOLOGY.md").write_text((ROOT / "METHODOLOGY.md").read_text())
     print(f"{theme}: {len(cards)} cards + recap.pdf -> {out.relative_to(ROOT)}")
 
 
