@@ -39,8 +39,9 @@ allowlist_projects: []
 # keyword filter is a backstop, not a guarantee.
 exclude_projects: []
 
-# Sources to leave out entirely, e.g. [gemini_cli].
-skip_sources: []
+# Sources to leave out entirely. The Gemini CLI is skipped by default
+# because most of its history is other tools calling it, not you.
+skip_sources: [gemini_cli]
 
 # Optional: merge renamed folders into one project name.
 project_aliases: {}
