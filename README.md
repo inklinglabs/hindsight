@@ -4,8 +4,7 @@ A year-end recap of your AI usage, as shareable cards. It merges every AI
 tool and account you use (Claude Code, Claude chat, ChatGPT, Gemini) into
 one recap, with privacy rules built in so it is safe to share at work.
 
-Status: early. The design brief is in `BRIEF.md`. Setup and export
-instructions will land here as each stage ships.
+Hindsight is an Inkling Labs project. Work happens on the `dev` branch.
 
 ## How it works
 

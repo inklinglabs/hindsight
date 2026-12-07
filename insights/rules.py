@@ -30,7 +30,7 @@ SECRET = re.compile(
     r"\b(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{40,}\b)",
     re.IGNORECASE,
 )
-DASHES = re.compile("[—–]")
+DASHES = re.compile("[\u2014\u2013]")
 
 QUALITATIVE_IDS = ("catchphrase", "promotion", "weirdly_good_at", "signature_move", "smallest_hill",
                    "biggest_move_1", "biggest_move_2", "biggest_move_3", "summary")
