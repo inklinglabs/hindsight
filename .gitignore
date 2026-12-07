@@ -23,3 +23,6 @@ insights_input.json
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Private working notes
+BRIEF.md

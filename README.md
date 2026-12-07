@@ -1,4 +1,4 @@
-# Claude Hindsight
+# Hindsight
 
 A year-end recap of your AI usage, as shareable cards. It merges every AI
 tool and account you use (Claude Code, Claude chat, ChatGPT, Gemini) into
@@ -22,7 +22,8 @@ instructions will land here as each stage ships.
 2. Type `/hindsight`, or ask for "my AI year in review".
 
 Claude installs what it needs, asks a few setup questions, collects your
-data, shows you a list of projects to allow, drafts the personality
+data (all of that stays on your machine; see
+[What leaves your machine](#what-leaves-your-machine)), shows you a list of projects to allow, drafts the personality
 cards for you to approve, and renders everything. Plan on about ten
 minutes. You need Python 3.10 or later. It is built and tested on macOS;
 the fonts are bundled, so Linux should render the same. Windows is
@@ -104,13 +105,42 @@ are the real controls.
 
 ### What leaves your machine
 
-- **collect, merge, render:** nothing. No network calls.
-- **insights:** the contents of `insights_input.json` and nothing else.
-  That file is a sample of your own typed messages (cut to 400
-  characters each) and session titles from eligible sessions. It goes to
-  whichever model drafts the cards. With the Claude Code skill, that is
-  Anthropic, under the account Claude Code is signed in to. Open the
-  file before that step if you want to see exactly what will be sent.
+**Short answer: nothing, unless you ask for the personality cards. If you
+do, a sample of your own messages is sent to Anthropic.**
+
+| Step | Leaves your machine? |
+|---|---|
+| Collecting your history | No |
+| Counting and the stats | No |
+| Numbers cards, "Your AI type", cover and share card | No |
+| Rendering images and the PDF | No. The render browser runs offline |
+| Personality cards (On repeat, job title, top builds and so on) | **Yes** |
+
+Why the personality cards are different: a model has to read some of
+what you wrote in order to write about you. When you run this with Claude
+Code, that model is Claude, in your own Claude Code session, and anything
+Claude reads is sent to Anthropic. It is the same as pasting that text
+into Claude Code yourself, under the same account and the same terms.
+
+Exactly what is sent: the contents of `insights_input.json`, and nothing
+else. That file holds a sample of messages you typed (cut to 400
+characters each) and session titles, taken only from sessions that pass
+the rules above. No replies from the AI, no files, no code. Open the
+file before the step runs if you want to read every word of it first.
+
+Things to weigh:
+
+- Claude Code and Claude chat messages already went to Anthropic when you
+  first typed them, so this is not new exposure for those.
+- ChatGPT and Gemini messages have never been to Anthropic. If you
+  include those chats in the personality step, this is the first time.
+  Leave `insights_include_unprojected` off to keep them counts-only.
+- You can skip the step. You still get every numbers card, your AI type
+  and the share card, and nothing leaves your machine at all.
+
+The topic filter is a keyword list. It catches a lot and it misses
+things. Use `exclude_projects` for anything sensitive, and read every
+card before you approve it.
 
 `input/`, `reference/`, `collected/`, `output/`, `config.yaml`,
 `stats.json`, `cards.json`, `review.json` and `insights_input.json` are
