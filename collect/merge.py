@@ -134,10 +134,14 @@ def build(cfg, private):
                                      "first": None, "last": None})
     days, user_total, late, total_active = set(), 0, 0, 0.0
     prs, pr_projects, by_hour = set(), set(), [0] * 24
+    real_projects, source_month = set(), defaultdict(Counter)
     for s in sessions:
         act = active_seconds(s["_all"])
         total_active += act
         wd, mo = WEEKDAYS[s["_start"].weekday()], s["_start"].strftime("%Y-%m")
+        source_month[mo][s["source"]] += 1
+        if s["project"]:
+            real_projects.add(s["project"])
         weekday[wd] += 1
         month[mo] += 1
         weekday_active[wd] += act
@@ -172,6 +176,17 @@ def build(cfg, private):
         src["last"] = max(src["last"] or last, last)
 
     streak, span = longest_streak(days)
+    n = len(sessions) or 1
+    persona_scores = {
+        "shipper": len(prs) / 40,
+        "regular": streak / 21,
+        "night_shift": (late / user_total if user_total else 0) / 0.25,
+        "weekender": ((weekday["Saturday"] + weekday["Sunday"]) / n) / 0.35,
+        "mixologist": sum(1 for v in by_source.values() if v["sessions"] / n >= 0.10) / 3,
+        "deep_diver": (total_active / 60 / n) / 45,
+    }
+    best = max(persona_scores, key=persona_scores.get) if sessions else None
+    persona = best if best and persona_scores[best] >= 1 else "explorer"
     rank = lambda c, extra: sorted(c, key=lambda k: (-c[k], -extra[k]))[0] if c else None
     accounts = sorted({s["account"] for s in sessions})
     return {
@@ -199,7 +214,11 @@ def build(cfg, private):
             "active_hours": round(total_active / 3600, 1),
             "user_messages": user_total,
             "active_days": len(days),
+            "projects": len(real_projects),
+            "weekend_sessions": weekday["Saturday"] + weekday["Sunday"],
         },
+        "persona": {"id": persona, "scores": {k: round(v, 3) for k, v in persona_scores.items()}},
+        "source_by_month": {m: dict(c) for m, c in sorted(source_month.items())},
         "by_weekday": {d: {"sessions": weekday[d], "active_seconds": round(weekday_active[d])} for d in WEEKDAYS},
         "by_month": {m: {"sessions": month[m], "active_seconds": round(month_active[m])} for m in sorted(month)},
         "busiest_weekday": rank(weekday, weekday_active),

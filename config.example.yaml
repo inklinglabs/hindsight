@@ -5,7 +5,10 @@ window:
   end: 2026-11-30
 timezone: America/Chicago
 
-# Card design: ledger, signal, or both.
+# First name for the opening and share cards. Leave blank for "my".
+name: 
+
+# Card colors: day (bright), night (deep), or both.
 theme: both
 
 # Every account starts private. Only accounts with share: true appear in

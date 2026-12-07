@@ -13,7 +13,8 @@ instructions will land here as each stage ships.
    and writes the same normalized record. No model calls.
 2. **insights**: a model reads a sample of allowlisted content and drafts
    the personality cards. You approve, edit, or drop each one.
-3. **render**: HTML templates become 1080x1080 PNG cards and a PDF.
+3. **render**: HTML templates become 1080x1080 PNG cards and a PDF, in
+   two color sets (`day` and `night`).
 
 ## Run it
 

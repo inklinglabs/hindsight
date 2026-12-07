@@ -38,21 +38,22 @@ the user asks for the private version, and then add it to every command.
 3. Write `cards.json` and `review.json` in the formats below.
 4. `.venv/bin/python -m insights.review` and fix anything marked BLOCKED.
 
-The recap is framed as release notes for the person's year, so the
-renderer supplies each card's heading (shown below). Write only `id`,
-`headline`, `body` and `"status": "pending"`. For the three biggest moves
-also set `"section": "Biggest moves: <Month>"`. Do not write lead-in
-lines of your own, and never borrow phrasing from another product's recap.
+The renderer supplies each card's heading (shown below). Write only `id`,
+`headline`, `body` and `"status": "pending"`. Do not write lead-in lines
+of your own, and never borrow phrasing from another product's recap.
 
-| id | What it is |
-|---|---|
-| `catchphrase` | "Most-run command": the user's own words, verbatim, in double quotes |
-| `promotion` | "Role renamed": an unofficial job title |
-| `weirdly_good_at` | "Undocumented feature": a specific, slightly odd strength |
-| `signature_move` | "Default behavior": a habit that shows up again and again |
-| `smallest_hill` | "Won't fix": a small thing they feel strongly about |
-| `biggest_move_1` to `_3` | "Changelog": up to three things built or shipped, by month, shown on one card |
-| `summary` | "Release notes": one line on what got built or shipped this year |
+| id | Shown as | What it is |
+|---|---|---|
+| `catchphrase` | On repeat | The user's own words, verbatim, in double quotes |
+| `promotion` | Your new job title | A playful unofficial job title |
+| `weirdly_good_at` | Secret talent | A specific, slightly odd strength |
+| `signature_move` | Classic you | A habit that shows up again and again |
+| `smallest_hill` | The hill you'll die on | A small thing they feel strongly about |
+| `biggest_move_1` to `_3` | Your top 3 builds | The three biggest things built or shipped, biggest first, on one card |
+| `summary` | Share card | One line on what got built or shipped this year, no trailing period |
+
+The numbers cards, the "Your AI type" persona and all their playful lines
+are fixed templates driven by `stats.json`. Do not write or alter them.
 
 `cards.json`: `{"mode": "<same as insights_input.json>", "cards": [...]}`.
 `review.json`: `{"<card id>": {"session_ids": ["<full ids from insights_input.json>"]}}`.
@@ -90,8 +91,8 @@ cards if the user wants to see them laid out first.
 
 ## 4. Render
 
-`.venv/bin/python -m render.render` (add `--theme ledger` or
-`--theme signal` to pick one). Only approved cards render. Output is in
+`.venv/bin/python -m render.render` (add `--theme day` or
+`--theme night` to pick one color set). Only approved cards render. Output is in
 `output/<mode>/<theme>/`: one PNG per card, `recap.pdf`, and
 `cards-manifest.json`. Tell the user where the files are and remind
 them that private-mode cards are watermarked and not for sharing.

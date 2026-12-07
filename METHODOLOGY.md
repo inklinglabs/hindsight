@@ -54,6 +54,32 @@ the output so anyone reading a card can check the rules behind it.
 - **Most-used tools:** number of tool calls, including calls made by
   subagents. Connector (MCP) tools are grouped by connector.
 
+## Your AI type
+
+The persona on the closing cards is picked by a fixed rule, not written
+by a model. Each type has a score, and the highest score wins. If none
+reaches 1, the type is The Explorer.
+
+| Type | Score |
+|---|---|
+| The Shipper | pull requests / 40 |
+| The Regular | longest streak in days / 21 |
+| The Night Shift | late-night share / 25% |
+| The Weekender | share of sessions started on a weekend / 35% |
+| The Mixologist | tools with at least 10% of sessions / 3 |
+| The Deep Diver | average active minutes per session / 45 |
+
+Types are not ranks. There is no best one.
+
+## Playful lines and conversions
+
+- The short lines on numbers cards ("The night shift knows your name")
+  are fixed templates chosen by thresholds on the same stats. A model
+  does not write them.
+- "Eight-hour workdays" is active hours divided by 8, rounded.
+- "You opened the year on X, closed it on Y" compares the tool with the
+  most sessions in the first and last months that have any sessions.
+
 ## Coverage
 
 - Each source declares which fields it can supply. A card renders only

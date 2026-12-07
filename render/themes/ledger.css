@@ -1,6 +1,0 @@
-/* Ledger: warm paper, black ink, one accent per card. */
-.card{--bg:#f4f1ea;--ink:#111;--mute:#6b6862;--soft:#3a3835;--faint:#e0dbd0;--mid:#111;--line:#111;
- --s1:#2f6bff;--s2:#ff5a36;--s3:#19b37a;--s4:#eda100;--t4:#111}
-.top{border-bottom:3px solid var(--ink);padding-bottom:22px;color:var(--ink)}
-.big{font-size:min(280px,var(--fit))}
-.wm{background:#111;color:#f4f1ea}
