@@ -47,7 +47,7 @@ Counting rules are in `METHODOLOGY.md`.
 | Claude Code | Local transcripts in `~/.claude/projects` | Working |
 | Claude chat | Account export zips in `input/<account>/claude_chat/` (leave them zipped) | Working |
 | Gemini CLI (agy) | Local history in `~/.gemini/antigravity-cli` | Working; skip with `skip_sources` |
-| ChatGPT | Account export in `input/<account>/chatgpt/` | Not built yet |
+| ChatGPT | Account export zip in `input/<account>/chatgpt/` (leave it zipped) | Working |
 | Gemini app | Google Takeout zip in `input/<account>/google_takeout/`: choose "My Activity", limit to "Gemini Apps", format JSON | Working |
 
 Claude Code deletes CLI transcripts after 30 days by default. To keep

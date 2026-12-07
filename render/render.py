@@ -162,7 +162,7 @@ def card_tools(stats):
 
 def card_mix(stats):
     sources = stats["coverage"]["sources"]
-    if not 2 <= len(sources) <= 3:  # three validated series colors; more would need a new palette
+    if not 2 <= len(sources) <= 4:  # four validated series colors; more would need a new palette
         return None
     ranked = sorted(sources.items(), key=lambda kv: -kv[1]["sessions"])
     name = lambda key: SOURCE_NAMES.get(key, key)
@@ -172,7 +172,7 @@ def card_mix(stats):
         for i, (key, v) in enumerate(ranked, 1):
             share = (v[field] or 0) * 100
             label = f"{round(share)}%" if share >= 9 else ""
-            segs.append(f'<div style="width:{share:.2f}%;background:var(--s{i})">{label}</div>')
+            segs.append(f'<div style="width:{share:.2f}%;background:var(--s{i});color:var(--t{i},#fff)">{label}</div>')
         return f'<div class="stack"><div class="cap">{caption}</div><div class="bar">{"".join(segs)}</div></div>'
 
     legend = "".join(f'<span><i style="background:var(--s{i})"></i>{esc(name(k))}</span>' for i, (k, _) in enumerate(ranked, 1))

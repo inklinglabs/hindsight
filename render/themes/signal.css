@@ -1,6 +1,6 @@
 /* Signal: near-black, one neon accent per card, oversized numerals. */
 .card{--bg:#0d0d0f;--ink:#f5f5f2;--mute:#9a9aa0;--soft:#d0d0cc;--faint:#222226;--mid:#55555e;--line:#3a3a41;
- --s1:#3987e5;--s2:#d95926;--s3:#199e70}
+ --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--t4:#111}
 .big{font-size:min(340px,calc(var(--fit) * 1.2));color:var(--a)}
 h1{color:var(--a)}
 .cells div{border-top-color:var(--a)}
