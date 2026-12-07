@@ -16,7 +16,20 @@ instructions will land here as each stage ships.
 3. **render**: HTML templates become 1080x1080 PNG cards and a PDF, in
    two color sets (`day` and `night`).
 
-## Run it
+## Run it with Claude Code
+
+1. Clone this repo and open Claude Code in the folder.
+2. Type `/hindsight`, or ask for "my AI year in review".
+
+Claude installs what it needs, asks a few setup questions, collects your
+data, shows you a list of projects to allow, drafts the personality
+cards for you to approve, and renders everything. Plan on about ten
+minutes. You need a Mac with Python 3.10 or later.
+
+Cards land in `output/share/day/` and `output/share/night/`, each with a
+`recap.pdf`.
+
+## Run it by hand
 
 ```sh
 python3 -m venv .venv
@@ -24,22 +37,39 @@ python3 -m venv .venv
 .venv/bin/playwright install chromium
 cp config.example.yaml config.yaml   # then edit accounts and machines
 
-.venv/bin/python -m collect.collect  # on each computer
-.venv/bin/python -m collect.merge    # writes stats.json
-.venv/bin/python -m insights.sample  # writes insights_input.json
-# a model drafts cards.json from insights_input.json (see SKILL.md)
-.venv/bin/python -m insights.review  # approve, edit, or drop each card
-.venv/bin/python -m render.render    # cards land in output/<mode>/<theme>/
+.venv/bin/python -m collect.collect   # on each computer
+.venv/bin/python -m collect.projects  # see your projects, then fill in the allowlist
+.venv/bin/python -m collect.merge     # writes stats.json
+.venv/bin/python -m insights.sample   # writes insights_input.json
+# a model drafts cards.json from insights_input.json (see the skill file)
+.venv/bin/python -m insights.review   # approve, edit, or drop each card
+.venv/bin/python -m render.render     # cards land in output/<mode>/<theme>/
 ```
 
-With Claude Code, `SKILL.md` runs all of this for you, including the
-review step. Add `--private` to merge, sample and render for a version
-with every account and project. Private cards are watermarked.
+The skill file is `.claude/skills/hindsight/SKILL.md`. Add `--private` to
+merge, sample and render for a version with every account and project.
+Private cards are watermarked.
 
 To merge several computers, copy each one's `collected/<account>-<machine>/`
 folder into `collected/` on one machine, then run merge there.
 
 Counting rules are in `METHODOLOGY.md`.
+
+## Getting your exports
+
+All optional. Leave each zip as it is; do not unzip.
+
+- **Claude chat:** on claude.ai, open Settings and use the data export
+  option under the privacy settings. You get an email with a manifest of
+  download links. Open each link in your browser while signed in and
+  save the zips to `input/<account>/claude_chat/`. Some work plans turn
+  this export off.
+- **ChatGPT:** Settings, Data controls, Export data. Save the zip from
+  the email to `input/<account>/chatgpt/`.
+- **Gemini:** at takeout.google.com, deselect everything, tick
+  "My Activity", limit it to "Gemini Apps", and set the format to JSON.
+  The product named "Gemini" in Takeout does not contain your chats.
+  Save the zip to `input/<account>/google_takeout/`.
 
 ## Sources
 

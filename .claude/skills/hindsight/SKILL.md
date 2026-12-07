@@ -5,29 +5,58 @@ description: Build a year-end recap of the user's AI usage as shareable cards. U
 
 # Hindsight
 
-Run the three stages in order from the repo root. Use `.venv/bin/python`
-for every command. Share mode is the default. Only add `--private` when
-the user asks for the private version, and then add it to every command.
+Build the user's AI year in review from this repo. Work from the repo root
+and use `.venv/bin/python` for every command. Share mode is the default.
+Only add `--private` when the user asks for the private version, and then
+add it to merge, sample and render alike.
+
+Tell the user up front: collecting, counting and rendering all happen on
+their machine. The only thing that leaves it is a filtered sample of
+their own typed messages, which you read in step 2 to write the
+personality cards. They can skip step 2 and still get the numbers cards.
 
 ## 0. Setup (first run only)
 
-1. `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/playwright install chromium`
-2. If `config.yaml` is missing, copy `config.example.yaml` to it. Ask the
-   user for: account nicknames, which accounts are `share: true`, the
-   projects to put on `allowlist_projects`, and any projects for
-   `exclude_projects`. Never set `share: true` or add to the allowlist
-   yourself.
-3. Exports go in `input/<account>/<source>/`. See the README for how to
-   request each one.
+1. Install: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/playwright install chromium`
+2. If `config.yaml` is missing, copy `config.example.yaml` to it, then ask
+   the user these questions and write the answers in:
+   - Their first name, for the cover (`name`; blank is fine).
+   - Which account this computer's Claude Code is signed in to. Most
+     people have one; call it `work` or `personal`. Remove account
+     entries they do not have.
+   - Whether each account may appear in the recap they share
+     (`share: true`). Accounts left `false` are excluded from everything.
+3. Add this computer under `machines:` yourself. Run `hostname`, drop any
+   `.local` or `.lan` ending, and use that as the key with a short
+   nickname and the account from the question above.
+4. Exports are optional. Claude Code needs none. For Claude chat,
+   ChatGPT or Gemini, the README says how to request each export and
+   where to put the zip. Ask whether they have any ready; do not wait on
+   them.
+
+Never set `share: true`, add to `allowlist_projects`, or turn on
+`insights_include_unprojected` without the user saying so.
 
 ## 1. Collect (no model calls)
 
-1. `.venv/bin/python -m collect.collect` on each computer. If it says
-   the machine is unknown, add the hostname line it prints to
-   `config.yaml` and re-run.
-2. `.venv/bin/python -m collect.merge`
-3. Tell the user the session count, active hours, coverage dates per
-   source, and what was excluded (all printed or in `stats.json`).
+1. `.venv/bin/python -m collect.collect`
+2. `.venv/bin/python -m collect.projects` lists every project with its
+   hours. Show the user the list and ask two things:
+   - Which projects may be named and quoted on cards
+     (`allowlist_projects`). Everything else still counts, shown as
+     "Everything else".
+   - Which projects touch health, family, money, faith, or HR and should
+     never feed card text (`exclude_projects`). Suggest any that look
+     that way from the name.
+3. `.venv/bin/python -m collect.merge`
+4. Tell the user the session count, active hours, each source's date
+   range, and what was excluded (printed, or in `stats.json`). If Claude
+   Code history only goes back about 30 days, explain the
+   `cleanupPeriodDays` setting from the README so next year is complete.
+
+More than one computer: run step 1.1 on each, copy each
+`collected/<account>-<machine>/` folder into `collected/` on one
+machine, and continue there.
 
 ## 2. Insights (you are the model for this stage)
 
