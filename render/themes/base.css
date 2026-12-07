@@ -99,3 +99,22 @@ h1{font-weight:900;line-height:.98;letter-spacing:-.04em;margin-top:40px;text-wr
 .top3 h2{font-size:50px}.top3 p{font-size:27px}
 .top3{padding-right:20px}
 .sh.c2b{display:none}
+/* cover card */
+.cover{padding:64px 72px}
+.t-word{font-weight:900;font-size:64px;letter-spacing:-.03em;display:flex;align-items:center;gap:18px}
+.t-word:before{content:"";width:44px;height:44px;border-radius:50%;background:var(--a);box-shadow:0 0 0 7px var(--ink)}
+.t-year{font-weight:900;font-size:520px;line-height:.74;letter-spacing:-.07em;margin-top:70px;transform:rotate(-7deg);transform-origin:left center}
+.t-year span{display:block}
+.t-year span:last-child{margin-left:150px;color:var(--bg);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill}
+.t-who{font-weight:900;font-size:66px;line-height:1;letter-spacing:-.03em;margin-top:auto;max-width:640px}
+.t-meta{display:flex;justify-content:space-between;font-weight:800;font-size:22px;letter-spacing:.12em;text-transform:uppercase;margin-top:26px}
+.sh.t-ring{width:520px;height:520px;border-radius:50%;right:-190px;top:-170px;background:none;border:86px solid var(--a)}
+.sh.t-dot{width:150px;height:150px;border-radius:50%;right:120px;top:330px;background:var(--ink)}
+.sh.t-pill{width:560px;height:150px;border-radius:999px;right:-200px;bottom:250px;transform:rotate(-32deg)}
+.sh.t-pill2{width:380px;height:104px;border-radius:999px;right:-120px;bottom:130px;transform:rotate(-32deg);background:var(--ink)}
+.sh.t-half{width:300px;height:150px;border-radius:300px 300px 0 0;left:420px;bottom:-10px;background:var(--ink);opacity:.14}
+.t-year{font-size:380px;margin-top:44px}
+.t-year span:last-child{margin-left:120px}
+.sh.t-half{display:none}
+.sh.t-pill{bottom:300px}.sh.t-pill2{bottom:185px}
+.t-who{font-size:62px}

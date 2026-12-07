@@ -117,12 +117,25 @@ def ranked(rows):
 
 # ---- numbers cards -------------------------------------------------------
 
+def card_title(stats, name):
+    """Cover card: the year, big, with the owner's name."""
+    year = stats["window"]["end"][:4]
+    start, end = stats["window"]["start"], stats["window"]["end"]
+    tools = [SOURCE_NAMES.get(k, k) for k in stats["coverage"]["sources"]]
+    who = f"{esc(name)}&#39;s year with AI" if name else "My year with AI"
+    body = ('<i class="sh t-ring"></i><i class="sh t-dot"></i><i class="sh t-pill"></i><i class="sh t-pill2"></i><i class="sh t-half"></i>'
+            '<div class="t-word">hindsight</div>'
+            f'<div class="t-year"><span>{year[:2]}</span><span>{year[2:]}</span></div>'
+            f'<div class="t-who">{who},<br>rewound.</div>'
+            f'<div class="t-meta"><span>{nice_date(start)} to {nice_date(end)}</span><span>{esc(" + ".join(tools))}</span></div>')
+    return {"id": "title", "html": body, "fields": ["window", "coverage.sources"], "bare": True}
+
+
 def card_open(stats, name):
     t, cov = stats["totals"], stats["coverage"]
     big = f"{t['sessions']:,}"
-    who = f"{name}'s" if name else "your"
     scope = f'{plural(cov["accounts"], "shared account" if cov["shared_accounts_only"] else "account")}, {plural(cov["tools"], "tool")}'
-    body = (kick(f"{who} {stats['window']['end'][:4]} with ai") + f'<div class="big" style="--fit:{fit(big, 760)}px">{big}</div>'
+    body = (kick("the big number") + f'<div class="big" style="--fit:{fit(big, 760)}px">{big}</div>'
             '<div class="unit">conversations with a computer. Let&#39;s rewind.</div>'
             f'<div class="zing">That is every session with at least two messages from you, across {esc(scope)}.</div>'
             '<div class="grow"></div>')
@@ -396,7 +409,7 @@ def build_cards(stats, draft=False, name=None):
     if not stats["totals"]["sessions"]:
         return []
     chosen = load_cards(stats, draft)
-    cards = [card_open(stats, name), card_time(stats), card_weekday(stats), card_streak(stats), card_late(stats),
+    cards = [card_title(stats, name), card_open(stats, name), card_time(stats), card_weekday(stats), card_streak(stats), card_late(stats),
              card_mix(stats), card_projects(stats), card_tools(stats)]
     cards += personality(chosen)
     cards += [card_persona(stats), card_poster(stats, chosen, name)]
@@ -413,6 +426,9 @@ def card_html(card, index, total, theme, stats):
         bg, ink, accent = colors[(index - 1) % len(colors)]
         extra = ""
     ribbon = " ".join(w for w in ("private" if stats["mode"] == "private" else "", "draft" if card.get("pending") else "") if w)
+    if card.get("bare"):
+        return (f'<div class="card cover" style="--bg:{bg};--ink:{ink};--a:{accent}">' + card["html"]
+                + (f'<div class="wm">{ribbon}</div>' if ribbon else "") + "</div>")
     return (f'<div class="card" style="--bg:{bg};--ink:{ink};--a:{accent};{extra}">' + SHAPES[(index * 5) % len(SHAPES)]
             + card["html"] + f'<div class="foot"><span>hindsight {year}</span><span>{index} / {total}</span></div>'
             + (f'<div class="wm">{ribbon}</div>' if ribbon else "") + "</div>")
